@@ -4,5 +4,5 @@ export const brand = {
 };
 export const navigation = {
   login: "/login",
-  authenticationAvailable: false,
+  authenticationAvailable: true,
 } as const;

@@ -1,0 +1,27 @@
+# Authentication configuration
+
+1. Create a Supabase project. Copy its Project URL and publishable key from the project connection/API settings into `.env.local`, using `.env.example`. Set `SITE_URL` to the exact application origin, without a path. Production requires HTTPS. Never use a service-role key here.
+2. Run `supabase/migrations/202612090001_profiles.sql` in the Supabase SQL editor, or apply it with the Supabase CLI migration workflow against your selected project. Back up existing databases before applying migrations. This migration creates profiles for existing users as well as future registrations.
+3. In Authentication settings, enable email/password, enable Confirm email, and set the password minimum length to 12. Set Site URL to the application origin. Add the exact `<SITE_URL>/auth/callback` to Redirect URLs. Add separate localhost and deployed URLs as needed. Avoid wildcard production redirects.
+4. Configure confirmation email with a SunLetter subject and a link using `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=signup`. Configure recovery email with `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery`. These token-hash templates are required for the reset flow, including cross-device links. Use a dedicated project per deployment when Site URL differs. Keep email links out of analytics and logs. Recovery authorization expires after ten minutes locally and remains subject to Supabase token expiry.
+5. Configure custom SMTP before public launch. Set the sender display name to SunLetter, verify your sending domain, and configure SPF/DKIM/DMARC with your mail provider. Supabase's built-in sender is restricted and intended for testing, with low email limits and recipient restrictions. Inspect Authentication > Rate Limits for your project's actual current limits. The UI adds a 60-second resend cooldown, while provider limits are authoritative. Provider acceptance does not prove delivery. Check delivery logs and a real inbox.
+6. In Google Cloud Console create an OAuth consent screen and a Web application OAuth client. Add your real site under Authorized JavaScript origins. Add `https://<project-ref>.supabase.co/auth/v1/callback` as an authorized redirect URI. Add test users while consent is in testing mode. In Supabase Authentication > Providers > Google enable Google and enter its client ID and secret. Keep the Google secret exclusively in Supabase settings. Google's callback goes to Supabase, which redirects to the application's fixed callback. Publish/verify the consent configuration when required by Google.
+7. Configure the cloud runtime to allow outbound HTTPS to the specific project hostname. Add the environment variables through environment settings, restart the server, and rebuild for production. Credentials are currently absent from the development environment.
+
+## Security and session contract
+
+All authentication operations use server-side official Supabase APIs and HttpOnly, SameSite=Lax cookies. Production cookies are Secure. Next.js Server Actions validate request origins. Callback destinations are fixed, with no user-controlled redirect destination. OAuth uses the official PKCE exchange. Server checks use `getUser`, never trust a decoded cookie alone. The proxy refreshes sessions and marks auth responses private/no-store. `requireUser` protects the completion route and can protect future server routes.
+
+Remember me retains persistent authentication cookies. Unchecked creates browser-session cookies. Browser session restoration can preserve session cookies, so shared-device users must sign out. Supabase's server-side session expiry/revocation rules still apply. Logout uses Supabase sign-out. Access JWTs already issued can remain valid until expiry under Supabase semantics.
+
+The profile trigger handles email and Google registration. RLS restricts reads and updates to the current user's UUID, while column grants permit only full_name and avatar_url edits. Clients cannot assign onboarding completion or change IDs/timestamps. Phase 03 must validate onboarding on the server before introducing a controlled completion mechanism. Do not use user-editable metadata as authorization.
+
+Registration and recovery use privacy-preserving messages. Supabase rate limits remain necessary even if the UI cooldown is bypassed. Configure provider abuse protections appropriate to public deployment. Privacy policy and terms must be written, reviewed, and published before public launch. No fictitious policy links are shown.
+
+## Live verification required
+
+Use a dedicated test project and controlled inboxes. Test registration and duplicate registration, valid/invalid credentials, unverified login, verification acceptance and expired links, resend cooldown/provider limits, recovery and expired/replayed tokens, new-password login, Google consent/cancellation, refresh persistence, remembered versus session cookies, and logout. Test two real users through Supabase: each can select/update their own profile and cannot select/update the other's profile or write onboarding_completed. No service-role credential should be used for these access tests.
+
+## Phase 03 contract
+
+`/auth/complete` confirms a verified session and retrieves the profile. `futureDestination` maps onboarding_completed to `/onboarding` or `/dashboard`, but completion remains on the current page until those routes are implemented. A profile query failure is shown explicitly. Implement onboarding separately and retain server-side authorization and RLS.

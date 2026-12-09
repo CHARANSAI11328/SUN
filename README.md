@@ -14,6 +14,6 @@ The first alphabetically named UI reference, `a_clean_pastel_cohesive_mobile_app
 
 The welcome screen uses natural scrolling on small devices and a split composition above 899px. Safe area padding and reduced motion preferences are supported. The manifest and vector icon establish PWA branding. Offline caching and push notifications are future work.
 
-## Phase 02 integration
+## Authentication
 
-Implement `/login` with real authentication, server-side session validation, accessible error handling, and redirects before enabling Get Started. Replace the unavailable button with navigation through the centralized login destination and remove its coming-soon explanation. No authentication route currently exists. Feature descriptions represent planned capabilities.
+Phase 02 adds Supabase authentication pages and server-side sessions. Follow [the setup guide](docs/authentication-setup.md) to configure environment variables, email templates, Google OAuth, and the profile migration. The UI displays an explicit unavailable state until configuration is supplied. See [Phase 02 verification](docs/phase-02-report.md) for actual test coverage and limitations.

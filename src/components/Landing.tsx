@@ -3,7 +3,7 @@ import Image from "next/image";
 import { BusFront, CalendarDays, Bell, ArrowRight } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { Logo } from "./Logo";
-import { Button } from "./Button";
+import Link from "next/link";
 import { brand, navigation } from "../config/brand";
 const features = [
   {
@@ -90,15 +90,9 @@ export function Landing() {
         </ul>
       </section>
       <div className="actions">
-        <Button
-          aria-disabled={!navigation.authenticationAvailable}
-          aria-describedby="availability"
-        >
+        <Link className="button" href={navigation.login}>
           Get Started <ArrowRight size={21} aria-hidden="true" />
-        </Button>
-        <p id="availability">
-          Coming soon. Get Started will be available when sign-in launches.
-        </p>
+        </Link>
       </div>
     </main>
   );
