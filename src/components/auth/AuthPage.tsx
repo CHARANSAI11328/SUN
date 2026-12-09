@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { AuthLayout } from "./AuthLayout";
 import { AuthForm } from "./AuthForm";
 import { authConfig } from "../../lib/auth/config";
@@ -31,14 +32,25 @@ export async function AuthPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  let resetAllowed = false;
-  if (mode === "reset-password" && authConfig()) {
+  let resetAllowed = mode !== "reset-password";
+  if (authConfig()) {
     const client = await authClient();
     const {
       data: { user },
     } = await client.auth.getUser();
-    resetAllowed =
-      !!user && (await cookies()).get("sunletter-recovery")?.value === user.id;
+    if (
+      user &&
+      user.email_confirmed_at &&
+      (mode === "login" || mode === "signup") &&
+      !params.error &&
+      !params.reset
+    ) {
+      redirect("/onboarding");
+    }
+    if (mode === "reset-password") {
+      resetAllowed =
+        !!user && (await cookies()).get("sunletter-recovery")?.value === user.id;
+    }
   }
   return (
     <AuthLayout>

@@ -1,19 +1,32 @@
 # SunLetter
 
-Phase 01 implements the public welcome page at `/` using Next.js App Router, strict TypeScript, Tailwind CSS, Lucide, and Motion.
+Phase 01–03 implement the public welcome page (`/`), Supabase authentication (`/login`, `/signup`, `/forgot-password`, `/reset-password`, `/verify-email`, `/auth/callback`, `/auth/complete`), and the complete 7-step personalized student onboarding experience (`/onboarding`) using Next.js App Router, strict TypeScript, Tailwind CSS, Lucide, Motion, and Supabase.
 
 ## Development
 
-Use Node.js 22 or newer. Run `npm ci`, then `npm run dev`. The server listens on port 3000. If the machine's default npm cache is unwritable, append `--cache /tmp/sun-npm-cache` to the install command.
+Use Node.js 22 or newer. Run `npm ci`, then `npm run dev`. The server listens on port `3000`.
 
-Run `npm run lint`, `npm run typecheck`, and `npm run build` before committing. Use `npm start` to serve a production build.
+Run `npm run lint`, `npm run typecheck`, `npm run build`, `node --test tests/onboarding-logic.test.mjs`, and `node tests/onboarding-ui.cjs` to verify code quality, onboarding domain math, and browser/responsive UI behavior. Use `npm start` to serve a production build.
 
-## Design and assets
+## Database & Authentication Setup
 
-The first alphabetically named UI reference, `a_clean_pastel_cohesive_mobile_app_ui_mockup_col.png`, supplies the welcome screen composition. The supplied portrait sunrise bus illustration is used without cropping. Original PNG files remain in the source asset directory. Optimized WebP derivatives live in `public/assets`. Semantic palette tokens live in `src/styles/tokens.css`. Brand and future navigation settings live in `src/config/brand.ts`.
+1. Configure `.env.local` from `.env.example` (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SITE_URL`).
+2. Follow [docs/authentication-setup.md](docs/authentication-setup.md) for Supabase Auth, Google OAuth, and email templates.
+3. Apply both migrations in order via the Supabase SQL Editor or Supabase CLI:
+   - `supabase/migrations/202612090001_profiles.sql`
+   - `supabase/migrations/202612090002_phase03_onboarding.sql`
 
-The welcome screen uses natural scrolling on small devices and a split composition above 899px. Safe area padding and reduced motion preferences are supported. The manifest and vector icon establish PWA branding. Offline caching and push notifications are future work.
+## Phase 03 Onboarding
 
-## Authentication
+- **Route**: `/onboarding` (protected by `src/proxy.ts` and `requireUser()`).
+- **Frames 01–07**: Personal Introduction (including private Supabase Storage avatar upload/removal via `/api/onboarding/avatar`), Academic Information, Daily Routine (midnight-crossing & day-specific overrides), Travel Routine (auto-calculated daily/weekly durations & no-commute handling), Study Preferences, Notification Preferences (10 routine reminders + opt-in Personalized Letters), and Timetable Preparation.
+- **Completion**: Atomic verification and setup finalization via `public.complete_student_onboarding()`, storing completion status in `public.profiles` and `public.onboarding_progress`.
+- **Handover & Reports**:
+  - [Phase 03 Handover](docs/PHASE_03_HANDOVER.md)
+  - [Phase 03 Implementation Plan](docs/PHASE_03_IMPLEMENTATION_PLAN.md)
+  - [Phase 03 Verification Report](docs/PHASE_03_REPORT.md)
+  - [Phase 04 Integration Contract](docs/PHASE_04_INTEGRATION_CONTRACT.md)
 
-Phase 02 adds Supabase authentication pages and server-side sessions. Follow [the setup guide](docs/authentication-setup.md) to configure environment variables, email templates, Google OAuth, and the profile migration. The UI displays an explicit unavailable state until configuration is supplied. See [Phase 02 verification](docs/phase-02-report.md) for actual test coverage and limitations.
+## Android Companion Shell (Capacitor)
+
+An optional Capacitor Android wrapper (`com.sunletter.app`) lives under `android/`, `capacitor.config.ts`, and `mobile-shell/` for previewing the live server (`http://localhost:3000` via `adb reverse` or local Wi-Fi) on connected Android devices (`npm run android:sync`, `npm run android:apk`, `npm run android:install`).

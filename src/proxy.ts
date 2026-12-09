@@ -3,7 +3,15 @@ import { NextResponse, type NextRequest } from "next/server";
 import { authConfig } from "./lib/auth/config";
 export async function proxy(request: NextRequest) {
   const config = authConfig();
-  if (!config) return NextResponse.next();
+  const isOnboarding = request.nextUrl.pathname.startsWith("/onboarding");
+  if (!config) {
+    if (isOnboarding) {
+      const redir = NextResponse.redirect(new URL("/login", request.url));
+      redir.headers.set("Cache-Control", "private, no-store");
+      return redir;
+    }
+    return NextResponse.next();
+  }
   let response = NextResponse.next({ request });
   const client = createServerClient(config.url, config.key, {
     cookies: {
@@ -31,7 +39,15 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  await client.auth.getUser();
+  const {
+    data: { user },
+  } = await client.auth.getUser();
+  if (isOnboarding && (!user || !user.email_confirmed_at)) {
+    const dest = new URL(!user ? "/login" : "/verify-email", config.origin);
+    const redir = NextResponse.redirect(dest);
+    redir.headers.set("Cache-Control", "private, no-store");
+    return redir;
+  }
   response.headers.set("Cache-Control", "private, no-store");
   return response;
 }
@@ -43,5 +59,8 @@ export const config = {
     "/forgot-password",
     "/reset-password",
     "/auth/:path*",
+    "/onboarding",
+    "/onboarding/:path*",
+    "/api/onboarding/:path*",
   ],
 };

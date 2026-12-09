@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { redirect } from "next/navigation";
 import { requireUser } from "../../../lib/auth/server";
 import { futureDestination } from "../../../lib/auth/config";
 import { logout } from "../../../lib/auth/actions";
@@ -16,6 +17,9 @@ export default async function Complete({
     .eq("id", user.id)
     .single();
   const params = await searchParams;
+  if (!error && profile && !params.error) {
+    redirect("/onboarding");
+  }
   return (
     <AuthLayout>
       <h1>You’re signed in.</h1>

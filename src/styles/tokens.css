@@ -10,4 +10,13 @@
   --action: #70528f;
   --focus: #543775;
   --radius: 22px;
+  --surface: rgba(255, 255, 255, 0.76);
+  --surface-strong: rgba(255, 255, 255, 0.92);
+  --border: #d8cce0;
+  --border-soft: #eae1f0;
+  --lavender-soft: #f2eaf8;
+  --sunshine-soft: #fdf4e3;
+  --blush-soft: #faeff2;
+  --sage-soft: #eef4eb;
+  --shadow-soft: 0 10px 28px rgba(128, 101, 164, 0.08);
 }
