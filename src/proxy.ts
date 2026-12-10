@@ -62,6 +62,7 @@ export const config = {
     "/dashboard",
     "/dashboard/:path*",
     "/timetable/:path*",
+    "/api/timetable/:path*",
     "/api/onboarding/:path*",
   ],
 };

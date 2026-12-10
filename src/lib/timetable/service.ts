@@ -52,26 +52,7 @@ export interface TimetableService {
     exceptions: TimetableException[],
   ): Promise<ServiceResult<TimetableException[]>>;
 }
-const pending = async (): Promise<ServiceResult<never>> => ({
-  ok: false,
-  code: "pending-integration",
-  message:
-    "Timetable services are not connected yet. Your changes have not been saved.",
-});
-/** The only production adapter in Phase 04-A. Deliberately makes no network requests. */
-export const timetableService: TimetableService = {
-  uploadImage: pending,
-  startExtraction: pending,
-  cancelExtraction: pending,
-  retrieveExtraction: pending,
-  saveDraft: pending,
-  confirmTimetable: pending,
-  fetchDailySchedule: pending,
-  fetchWeeklySchedule: pending,
-  fetchClassDetails: pending,
-  updateClass: pending,
-  deleteClass: pending,
-  listVersions: pending,
-  manageVersion: pending,
-  manageExceptions: pending,
-};
+import { clientTimetableService } from "./clientService";
+
+/** Authenticated Phase 04-B production adapter. */
+export const timetableService: TimetableService = clientTimetableService;

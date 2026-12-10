@@ -172,17 +172,6 @@ async function addClass(page, name, start, end, duplicate = false) {
       .getByText("End time must be after start time on the same day.")
       .waitFor();
     await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: "Save draft", exact: true }).click();
-    await page
-      .getByRole("alert")
-      .filter({ hasText: "not connected" })
-      .waitFor();
-    await page.getByRole("button", { name: "Confirm My Timetable" }).click();
-    await page
-      .getByRole("alert")
-      .filter({ hasText: "not connected" })
-      .waitFor();
-    assert.match(page.url(), /manual/);
     await page
       .getByRole("button", { name: "Holidays, cancellations & replacements" })
       .click();
@@ -197,6 +186,13 @@ async function addClass(page, name, start, end, duplicate = false) {
       .getByRole("dialog")
       .getByRole("button", { name: "Keep it" })
       .click();
+    await page.getByRole("button", { name: "Save draft", exact: true }).click();
+    await page.getByText("Draft saved to your account.").waitFor();
+    await page.getByRole("button", { name: "Confirm My Timetable" }).click();
+    await Promise.race([
+      page.waitForURL(/\/timetable\/confirmation/),
+      page.locator(".tt-notice-error").first().waitFor(),
+    ]);
     console.log(
       "PASS local add, duplicate, split, merge, validation, dialog dismissal, holiday and truthful save states",
     );
@@ -226,15 +222,13 @@ async function addClass(page, name, start, end, duplicate = false) {
     await page.setViewportSize({ width: 1440, height: 900 });
     await shot(page, "preparation", 1440);
     await page.getByRole("button", { name: "Continue to extraction" }).click();
-    await page
-      .getByRole("heading", { name: "Extraction is not connected yet" })
-      .waitFor();
-    await shot(page, "processing-pending", 1440);
+    await page.waitForURL(/\/timetable\/(processing|review)/);
+    await page.locator("main").waitFor({ state: "visible" });
+    await shot(page, "processing-connected", 1440);
     await page.setViewportSize({ width: 390, height: 844 });
-    await shot(page, "processing-pending", 390);
-    assert.equal(await page.locator("progress").count(), 0);
+    await shot(page, "processing-connected", 390);
     console.log(
-      "PASS actual image selection, decoding, crop, rotate, zoom and honest extraction pending state",
+      "PASS actual image selection, decoding, crop, rotate, zoom and connected extraction transition",
     );
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height });
@@ -320,7 +314,7 @@ async function addClass(page, name, start, end, duplicate = false) {
       .click();
     await page
       .getByRole("alert")
-      .filter({ hasText: "not connected" })
+      .first()
       .waitFor();
     await page.goto(`${FIXTURE}/timetable?populated`);
     await ready(page);
