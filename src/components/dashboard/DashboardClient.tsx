@@ -1,156 +1,123 @@
 "use client";
-import Image from "next/image";
+import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useState, useTransition, type FormEvent } from "react";
+import Image from "next/image";
 import {
+  Backpack,
+  Bell,
   BusFront,
   CalendarDays,
-  CheckCircle2,
-  Circle,
+  Check,
+  CheckSquare,
+  FileText,
+  Headphones,
   Home,
-  LogOut,
+  Info,
+  Moon,
+  Play,
   Plus,
-  Settings,
   Sparkles,
   Trash2,
+  User,
+  Utensils,
 } from "lucide-react";
 import { Logo } from "../Logo";
-import { Button } from "../Button";
-import { logout } from "../../lib/auth/actions";
+import { SunLetterEnvelopeIllustration } from "../onboarding/SunLetterEnvelopeIllustration";
 import {
-  addFocusTaskAction,
+  createFocusTaskAction,
   deleteFocusTaskAction,
   toggleFocusTaskAction,
-  updateProfileSettingsAction,
   type FocusTaskRow,
 } from "../../lib/dashboard/actions";
+import type { TimetableEntry } from "../../lib/timetable/types";
 
-export interface DashboardProfileData {
-  email: string;
-  fullName: string;
+export interface DashboardDataProps {
   preferredName: string;
-  preferredLanguage: "en" | "te";
-  institutionName: string;
-  degree: string;
-  department: string;
-  academicYear: string;
-  semester: string;
-}
-
-function getGreeting(hour: number): string {
-  if (hour < 12) return "Good Morning";
-  if (hour < 17) return "Good Afternoon";
-  return "Good Evening";
+  greeting: string;
+  dateLabel: string;
+  todayClasses: TimetableEntry[];
+  nextClass: TimetableEntry | null;
+  hasTimetable: boolean;
+  remindersActive: boolean;
+  initialTasks: FocusTaskRow[];
 }
 
 export function DashboardClient({
-  initialProfile,
+  preferredName,
+  greeting,
+  dateLabel,
+  todayClasses,
+  nextClass,
+  hasTimetable,
+  remindersActive,
   initialTasks,
-}: {
-  initialProfile: DashboardProfileData;
-  initialTasks: FocusTaskRow[];
-}) {
-  const [tab, setTab] = useState<"home" | "profile">("home");
+}: DashboardDataProps) {
   const [tasks, setTasks] = useState<FocusTaskRow[]>(initialTasks);
   const [newTask, setNewTask] = useState("");
-  const [isTravelTask, setIsTravelTask] = useState(false);
+  const [taskBusy, setTaskBusy] = useState(false);
   const [taskError, setTaskError] = useState("");
 
-  const [profile, setProfile] = useState<DashboardProfileData>(initialProfile);
-  const [profileStatus, setProfileStatus] = useState<{
-    error?: string;
-    success?: string;
-  }>({});
-  const [pending, startTransition] = useTransition();
+  const taskInputRef = useRef<HTMLInputElement>(null);
 
-  const displayName =
-    profile.preferredName ||
-    profile.fullName.split(" ")[0] ||
-    profile.fullName ||
-    "there";
+  async function handleAddTask(event: FormEvent) {
+    event.preventDefault();
+    if (taskBusy) return;
+    const clean = newTask.trim();
+    if (!clean) return;
 
-  const completedCount = tasks.filter((t) => t.completed).length;
-  const remainingCount = tasks.length - completedCount;
-  const nextTask = tasks.find((t) => !t.completed) ?? null;
-
-  const todayLabel = new Intl.DateTimeFormat("en-US", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  }).format(new Date());
-
-  const handleAddTask = (e: FormEvent) => {
-    e.preventDefault();
-    const cleaned = newTask.trim();
-    if (!cleaned) {
-      setTaskError("Enter a focus task first.");
-      return;
-    }
+    setTaskBusy(true);
     setTaskError("");
-    startTransition(async () => {
-      const res = await addFocusTaskAction(cleaned, isTravelTask);
-      if (!res.ok) {
-        setTaskError(res.error ?? "Could not add task.");
-        return;
-      }
-      setTasks((prev) => [
-        {
-          id: `temp-${Date.now()}`,
-          title: cleaned,
-          completed: false,
-          is_travel_task: isTravelTask,
-          created_at: new Date().toISOString(),
-        },
-        ...prev,
-      ]);
+    const res = await createFocusTaskAction(clean, false);
+    if (!res.ok || !res.task) {
+      setTaskError(res.error || "Could not add task.");
+    } else {
+      setTasks((prev) => [res.task!, ...prev]);
       setNewTask("");
-      setIsTravelTask(false);
-    });
-  };
+    }
+    setTaskBusy(false);
+  }
 
-  const handleToggle = (task: FocusTaskRow) => {
-    const next = !task.completed;
+  async function handleToggleTask(task: FocusTaskRow) {
+    const nextDone = !task.completed;
     setTasks((prev) =>
-      prev.map((t) => (t.id === task.id ? { ...t, completed: next } : t)),
+      prev.map((t) => (t.id === task.id ? { ...t, completed: nextDone } : t)),
     );
-    startTransition(async () => {
-      await toggleFocusTaskAction(task.id, next);
-    });
-  };
+    const res = await toggleFocusTaskAction(task.id, nextDone);
+    if (!res.ok) {
+      setTasks((prev) =>
+        prev.map((t) =>
+          t.id === task.id ? { ...t, completed: task.completed } : t,
+        ),
+      );
+      setTaskError(res.error || "Could not update task.");
+    }
+  }
 
-  const handleDelete = (taskId: string) => {
+  async function handleDeleteTask(taskId: string) {
+    const previous = tasks;
     setTasks((prev) => prev.filter((t) => t.id !== taskId));
-    startTransition(async () => {
-      await deleteFocusTaskAction(taskId);
-    });
-  };
+    const res = await deleteFocusTaskAction(taskId);
+    if (!res.ok) {
+      setTasks(previous);
+      setTaskError(res.error || "Could not delete task.");
+    }
+  }
 
-  const handleSaveProfile = (e: FormEvent) => {
-    e.preventDefault();
-    setProfileStatus({});
-    startTransition(async () => {
-      const res = await updateProfileSettingsAction({
-        fullName: profile.fullName,
-        preferredName: profile.preferredName,
-        institutionName: profile.institutionName,
-        degree: profile.degree,
-        department: profile.department,
-        academicYear: profile.academicYear,
-        semester: profile.semester,
-        preferredLanguage: profile.preferredLanguage,
-      });
-      if (!res.ok) {
-        setProfileStatus({ error: res.error ?? "Could not save profile." });
-        return;
-      }
-      setProfileStatus({ success: "Profile & preferences saved." });
-    });
-  };
+  const displayName = preferredName.trim() || "there";
+  const pendingCount = tasks.filter((t) => !t.completed).length;
 
   return (
-    <div className="ob-shell">
+    <main id="main" className="dash-shell">
       <Image
-        className="botanical"
+        className="ob1-botanical-tr"
+        src="/assets/botanical.webp"
+        width={1254}
+        height={1254}
+        alt=""
+        aria-hidden="true"
+      />
+      <Image
+        className="ob1-botanical-bl"
         src="/assets/botanical.webp"
         width={1254}
         height={1254}
@@ -158,304 +125,337 @@ export function DashboardClient({
         aria-hidden="true"
       />
 
-      <header className="ob-topbar">
-        <div className="ob-topbar-left">
-          <Link href="/dashboard" className="ob-brand-pill">
-            <Logo />
-            <span>SunLetter</span>
+      <div className="dash-container">
+        {/* Top Bar */}
+        <header className="dash-topbar">
+          <Link
+            href="/onboarding/notifications"
+            className="dash-circle-btn"
+            aria-label="Notification preferences"
+          >
+            <Bell size={19} strokeWidth={1.9} />
           </Link>
+          <div className="ob4-brand-col">
+            <div className="ob4-brand-top">
+              <Logo />
+              <span className="ob1-wordmark">SunLetter</span>
+            </div>
+            <p className="ob4-tagline">
+              A little sunshine in your everyday life.{" "}
+              <span aria-hidden="true">♡</span>
+            </p>
+          </div>
+          <Link
+            href="/profile"
+            className="dash-circle-btn"
+            aria-label="My Profile"
+          >
+            <User size={19} strokeWidth={1.9} />
+          </Link>
+        </header>
+
+        {/* Greeting & Date */}
+        <section className="dash-greeting-block" aria-label="Daily greeting">
+          <h1 className="dash-greeting">
+            {greeting},{" "}
+            <span className="dash-greeting-name">{displayName}</span>{" "}
+            <span className="ob4-heart" aria-hidden="true">
+              ♡
+            </span>
+          </h1>
+          <p className="dash-sub">Here&apos;s your day, beautifully planned.</p>
+          <div className="dash-date-pill">
+            <CalendarDays size={15} strokeWidth={2} aria-hidden="true" />
+            <span>{dateLabel}</span>
+          </div>
+        </section>
+
+        {/* Sunny Desk Illustration Banner */}
+        <div className="dash-hero-banner">
+          <Image
+            src="/assets/all-set-desk-banner.jpg"
+            width={1024}
+            height={576}
+            alt="A student looking out at the sunrise from her study desk."
+            className="dash-hero-img"
+            priority
+          />
         </div>
 
-        <div className="ob-chip-row">
-          <button
-            type="button"
-            className="ob-chip"
-            aria-pressed={tab === "home"}
-            onClick={() => setTab("home")}
-          >
-            <Home size={16} aria-hidden="true" />
-            Home
-          </button>
-          <button
-            type="button"
-            className="ob-chip"
-            aria-pressed={tab === "profile"}
-            onClick={() => setTab("profile")}
-          >
-            <Settings size={16} aria-hidden="true" />
-            Profile
-          </button>
-          <form action={logout}>
-            <button type="submit" className="ob-icon-btn">
-              <LogOut size={16} aria-hidden="true" />
-              <span>Sign out</span>
-            </button>
-          </form>
-        </div>
-      </header>
+        {/* Today's Classes */}
+        <section className="dash-card" aria-labelledby="today-classes-title">
+          <div className="dash-card-head">
+            <h2 id="today-classes-title" className="dash-card-title">
+              <CalendarDays size={19} strokeWidth={2} aria-hidden="true" />
+              <span>Today&apos;s Classes</span>
+            </h2>
+            <Link href="/timetable" className="dash-next-pill">
+              <Play size={11} fill="currentColor" aria-hidden="true" />
+              <span>
+                {nextClass
+                  ? `Next: ${nextClass.subject.name} at ${nextClass.startTime}`
+                  : hasTimetable
+                    ? "View timetable"
+                    : "Set up timetable"}
+              </span>
+            </Link>
+          </div>
 
-      <main id="main" className="ob-main-card" style={{ maxWidth: 920, margin: "0 auto" }}>
-        {tab === "home" ? (
-          <>
-            <div className="ob-header">
-              <h1>
-                {getGreeting(new Date().getHours())}, {displayName}!
-              </h1>
-              <p>
-                A little sunshine in your everyday life.{" "}
-                {profile.institutionName
-                  ? `· ${profile.institutionName}${profile.degree ? ` (${profile.degree})` : ""}`
-                  : ""}
-              </p>
-            </div>
-
-            <div className="ob-completion-grid">
-              <div className="ob-card ob-card--tint-lavender">
-                <p className="ob-card-title">
-                  <CalendarDays size={18} aria-hidden="true" />
-                  Today · {todayLabel}
-                </p>
-                <div className="ob-summary-metrics">
-                  <div className="ob-metric-box">
-                    <span>Focus Completed</span>
-                    <strong>{completedCount}</strong>
-                  </div>
-                  <div className="ob-metric-box">
-                    <span>Remaining Today</span>
-                    <strong>{remainingCount}</strong>
-                  </div>
-                </div>
-              </div>
-
-              <div className="ob-card ob-card--tint-sun">
-                <p className="ob-card-title">
-                  <Sparkles size={18} aria-hidden="true" />
-                  Next Up
-                </p>
-                {nextTask ? (
-                  <div style={{ display: "grid", gap: 6 }}>
-                    <strong style={{ fontSize: 16 }}>{nextTask.title}</strong>
-                    <span className="ob-hint">
-                      {nextTask.is_travel_task
-                        ? "Travel-friendly focus item"
-                        : "Daily study priority"}
-                    </span>
-                  </div>
-                ) : (
-                  <p className="ob-hint" style={{ fontSize: 14 }}>
-                    You&apos;re all caught up. Add a focus task below to plan your day.
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div className="ob-card">
-              <p className="ob-card-title">Today&apos;s Focus</p>
-
-              <form
-                onSubmit={handleAddTask}
-                style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}
-              >
-                <input
-                  type="text"
-                  className="ob-input"
-                  style={{ flex: "1 1 240px" }}
-                  value={newTask}
-                  onChange={(e) => setNewTask(e.target.value)}
-                  maxLength={160}
-                  placeholder="Add a study task or revision goal…"
-                  aria-label="New focus task"
-                />
-                <button
-                  type="button"
-                  className="ob-chip"
-                  aria-pressed={isTravelTask}
-                  onClick={() => setIsTravelTask(!isTravelTask)}
-                >
-                  <BusFront size={16} aria-hidden="true" />
-                  Travel
-                </button>
-                <button
-                  type="submit"
-                  className="ob-icon-btn"
-                  style={{
-                    background: "var(--lavender-deep)",
-                    color: "#fff",
-                    borderColor: "var(--lavender-deep)",
-                  }}
-                  disabled={pending}
-                >
-                  <Plus size={16} aria-hidden="true" />
-                  Add
-                </button>
-              </form>
-
-              {taskError && (
-                <p role="alert" className="ob-error-inline">
-                  {taskError}
-                </p>
-              )}
-
-              {tasks.length === 0 ? (
-                <p className="ob-hint">
-                  No focus tasks added yet. Your saved items will appear here.
-                </p>
-              ) : (
-                <ul className="ob-timeline">
-                  {tasks.map((task) => (
-                    <li key={task.id}>
-                      <button
-                        type="button"
-                        onClick={() => handleToggle(task)}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 10,
-                          border: 0,
-                          background: "transparent",
-                          cursor: "pointer",
-                          textAlign: "left",
-                          flex: 1,
-                          padding: 0,
-                          color: task.completed ? "var(--muted)" : "var(--text)",
-                          textDecoration: task.completed ? "line-through" : "none",
-                        }}
-                      >
-                        {task.completed ? (
-                          <CheckCircle2 size={20} color="var(--lavender-deep)" />
-                        ) : (
-                          <Circle size={20} color="var(--muted)" />
-                        )}
-                        <span style={{ fontWeight: 600 }}>{task.title}</span>
-                        {task.is_travel_task && (
-                          <span className="ob-label-tag" style={{ marginLeft: 4 }}>
-                            (Travel)
+          <div className="dash-classes-body">
+            <Image
+              src="/assets/books-potted-plant.webp"
+              width={184}
+              height={184}
+              alt=""
+              className="dash-books-art"
+              aria-hidden="true"
+            />
+            {todayClasses.length > 0 ? (
+              <ul className="dash-schedule-list">
+                {todayClasses.map((entry) => {
+                  const isBreak =
+                    entry.sessionType === "break" ||
+                    entry.sessionType === "free";
+                  const isNext = nextClass?.id === entry.id;
+                  return (
+                    <li
+                      key={entry.id}
+                      className={
+                        isBreak
+                          ? "dash-class-row is-break"
+                          : isNext
+                            ? "dash-class-row is-next"
+                            : "dash-class-row"
+                      }
+                    >
+                      {isBreak ? (
+                        <>
+                          <Utensils
+                            size={14}
+                            strokeWidth={2}
+                            aria-hidden="true"
+                          />
+                          <span className="dash-class-name">
+                            {entry.subject.name || "Break"}
                           </span>
-                        )}
-                      </button>
+                          <span className="dash-time-chip">
+                            {entry.startTime} – {entry.endTime}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="dash-time-chip">
+                            {entry.startTime} – {entry.endTime}
+                          </span>
+                          <span className="dash-class-name">
+                            {entry.subject.name}
+                            {entry.room ? ` (${entry.room})` : ""}
+                          </span>
+                        </>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <div className="dash-empty-box">
+                <p>
+                  {hasTimetable
+                    ? "No classes scheduled for today."
+                    : "You haven't added a timetable yet."}
+                </p>
+                <Link
+                  href={hasTimetable ? "/timetable" : "/timetable/setup"}
+                  className="dash-setup-link"
+                >
+                  {hasTimetable ? "Open weekly view" : "Set up timetable"}
+                </Link>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Journey Mode */}
+        <section
+          className="dash-card"
+          aria-labelledby="journey-mode-title"
+        >
+          <div className="dash-journey-head">
+            <div>
+              <h2 id="journey-mode-title" className="dash-card-title">
+                <BusFront size={19} strokeWidth={2} aria-hidden="true" />
+                <span>Journey Mode</span>
+              </h2>
+              <p className="dash-journey-sub">Use your bus time well today.</p>
+            </div>
+            <Image
+              src="/assets/sunset-bus-banner.webp"
+              width={192}
+              height={104}
+              alt=""
+              className="dash-journey-art"
+              aria-hidden="true"
+            />
+          </div>
+
+          <div className="dash-journey-actions">
+            <Link href="/sun-ai" className="dash-pill-action">
+              <Headphones size={16} aria-hidden="true" />
+              <span>Listen to concept</span>
+            </Link>
+            <Link href="/sun-ai" className="dash-pill-action">
+              <FileText size={16} aria-hidden="true" />
+              <span>Quick summary</span>
+            </Link>
+            <Link href="/sun-ai" className="dash-pill-action">
+              <Sparkles size={16} aria-hidden="true" />
+              <span>Ask SUN AI</span>
+            </Link>
+          </div>
+
+          <p className="dash-info-note">
+            <Info size={14} strokeWidth={1.9} aria-hidden="true" />
+            <span>
+              SUN AI can explain your material, read it aloud, and answer doubts
+              by text during your journey.
+            </span>
+          </p>
+        </section>
+
+        {/* Pending for You */}
+        <section
+          className="dash-card"
+          aria-labelledby="pending-tasks-title"
+        >
+          <div className="dash-card-head">
+            <h2 id="pending-tasks-title" className="dash-card-title">
+              <CheckSquare size={19} strokeWidth={2} aria-hidden="true" />
+              <span>Pending for You</span>
+            </h2>
+            <span
+              className={
+                remindersActive
+                  ? "dash-status-pill"
+                  : "dash-status-pill is-paused"
+              }
+            >
+              <Check size={12} strokeWidth={2.8} aria-hidden="true" />
+              <span>
+                {remindersActive ? "Reminders active" : "Reminders paused"}
+              </span>
+            </span>
+          </div>
+
+          <div className="dash-tasks-body">
+            <div className="dash-env-art" aria-hidden="true">
+              <SunLetterEnvelopeIllustration />
+            </div>
+            <div>
+              {tasks.length > 0 ? (
+                <ul className="dash-task-list">
+                  {tasks.map((task) => (
+                    <li key={task.id} className="dash-task-item">
+                      <input
+                        type="checkbox"
+                        className="dash-task-check"
+                        checked={task.completed}
+                        onChange={() => handleToggleTask(task)}
+                        aria-label={task.title}
+                      />
+                      <span
+                        className={
+                          task.completed
+                            ? "dash-task-label is-done"
+                            : "dash-task-label"
+                        }
+                      >
+                        {task.title}
+                      </span>
                       <button
                         type="button"
-                        className="ob-icon-btn"
-                        style={{ minHeight: 36, minWidth: 36, padding: "0 8px" }}
-                        onClick={() => handleDelete(task.id)}
-                        aria-label={`Delete ${task.title}`}
+                        className="dash-task-del"
+                        onClick={() => handleDeleteTask(task.id)}
+                        aria-label={`Remove ${task.title}`}
                       >
                         <Trash2 size={14} />
                       </button>
                     </li>
                   ))}
                 </ul>
+              ) : (
+                <p className="dash-sub" style={{ marginBottom: "8px" }}>
+                  No pending items yet. Add one below!
+                </p>
               )}
+
+              <form className="dash-add-task" onSubmit={handleAddTask}>
+                <input
+                  ref={taskInputRef}
+                  type="text"
+                  value={newTask}
+                  onChange={(e) => setNewTask(e.target.value)}
+                  placeholder="Add an assignment or reminder…"
+                  maxLength={140}
+                  aria-label="New task"
+                />
+                <button type="submit" disabled={taskBusy}>
+                  <Plus size={14} style={{ display: "inline" }} /> Add
+                </button>
+              </form>
+              {taskError ? (
+                <p className="ob1-error" role="alert" style={{ marginTop: 8 }}>
+                  {taskError}
+                </p>
+              ) : null}
             </div>
-          </>
-        ) : (
-          <form onSubmit={handleSaveProfile} className="ob-section">
-            <div className="ob-header">
-              <h1>Profile & Settings</h1>
-              <p>Signed in as {profile.email}</p>
-            </div>
+          </div>
+        </section>
 
-            <div className="ob-card">
-              <div className="ob-field-grid">
-                <div className="ob-field">
-                  <label className="ob-label" htmlFor="dash-fullName">
-                    Full name
-                  </label>
-                  <input
-                    id="dash-fullName"
-                    className="ob-input"
-                    value={profile.fullName}
-                    onChange={(e) =>
-                      setProfile({ ...profile, fullName: e.target.value })
-                    }
-                    required
-                    maxLength={100}
-                  />
-                </div>
+        {/* Tonight's little reminder */}
+        <section
+          className="dash-card dash-tonight-card"
+          aria-labelledby="tonight-title"
+        >
+          <div className="dash-tonight-copy">
+            <h2 id="tonight-title" className="dash-card-title">
+              <Moon size={18} strokeWidth={2} aria-hidden="true" />
+              <span>Tonight&apos;s little reminder</span>
+            </h2>
+            <p>
+              {pendingCount > 0
+                ? `You have ${pendingCount} pending ${pendingCount === 1 ? "item" : "items"} to wrap up before sleep.`
+                : "Before sleep, SunLetter will remind you what to pack for tomorrow and any work left to finish."}
+            </p>
+          </div>
+          <div className="dash-tonight-icon" aria-hidden="true">
+            <Backpack size={26} strokeWidth={1.8} />
+          </div>
+        </section>
+      </div>
 
-                <div className="ob-field">
-                  <label className="ob-label" htmlFor="dash-preferredName">
-                    Preferred name
-                  </label>
-                  <input
-                    id="dash-preferredName"
-                    className="ob-input"
-                    value={profile.preferredName}
-                    onChange={(e) =>
-                      setProfile({ ...profile, preferredName: e.target.value })
-                    }
-                    maxLength={80}
-                    placeholder="Nickname or first name"
-                  />
-                </div>
-
-                <div className="ob-field ob-field--full">
-                  <label className="ob-label" htmlFor="dash-institution">
-                    College or institution
-                  </label>
-                  <input
-                    id="dash-institution"
-                    className="ob-input"
-                    value={profile.institutionName}
-                    onChange={(e) =>
-                      setProfile({ ...profile, institutionName: e.target.value })
-                    }
-                    maxLength={160}
-                    placeholder="Optional"
-                  />
-                </div>
-
-                <div className="ob-field">
-                  <label className="ob-label" htmlFor="dash-degree">
-                    Degree or course
-                  </label>
-                  <input
-                    id="dash-degree"
-                    className="ob-input"
-                    value={profile.degree}
-                    onChange={(e) =>
-                      setProfile({ ...profile, degree: e.target.value })
-                    }
-                    maxLength={100}
-                    placeholder="Optional"
-                  />
-                </div>
-
-                <div className="ob-field">
-                  <label className="ob-label" htmlFor="dash-department">
-                    Department
-                  </label>
-                  <input
-                    id="dash-department"
-                    className="ob-input"
-                    value={profile.department}
-                    onChange={(e) =>
-                      setProfile({ ...profile, department: e.target.value })
-                    }
-                    maxLength={120}
-                    placeholder="Optional"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {profileStatus.error && (
-              <p role="alert" className="ob-banner-error">
-                {profileStatus.error}
-              </p>
-            )}
-            {profileStatus.success && (
-              <p role="status" className="ob-banner-success">
-                {profileStatus.success}
-              </p>
-            )}
-
-            <Button type="submit" disabled={pending}>
-              {pending ? "Saving…" : "Save Profile"}
-            </Button>
-          </form>
-        )}
-      </main>
-    </div>
+      {/* Bottom Navigation Bar */}
+      <nav className="dash-bottom-nav" aria-label="Main navigation">
+        <Link href="/dashboard" className="dash-nav-item is-active">
+          <Home size={20} strokeWidth={2} />
+          <span>Home</span>
+        </Link>
+        <Link href="/timetable" className="dash-nav-item">
+          <CalendarDays size={20} strokeWidth={1.9} />
+          <span>Timetable</span>
+        </Link>
+        <Link href="/sun-ai" className="dash-nav-item">
+          <Sparkles size={20} strokeWidth={1.9} />
+          <span>SUN AI</span>
+        </Link>
+        <Link href="/tasks" className="dash-nav-item">
+          <CheckSquare size={20} strokeWidth={1.9} />
+          <span>Tasks</span>
+        </Link>
+        <Link href="/profile" className="dash-nav-item">
+          <User size={20} strokeWidth={1.9} />
+          <span>Profile</span>
+        </Link>
+      </nav>
+    </main>
   );
 }

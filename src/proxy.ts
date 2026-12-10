@@ -6,6 +6,9 @@ export async function proxy(request: NextRequest) {
   const isDashboard =
     request.nextUrl.pathname.startsWith("/dashboard") ||
     request.nextUrl.pathname.startsWith("/timetable") ||
+    request.nextUrl.pathname.startsWith("/sun-ai") ||
+    request.nextUrl.pathname.startsWith("/tasks") ||
+    request.nextUrl.pathname.startsWith("/profile") ||
     request.nextUrl.pathname.startsWith("/onboarding");
   if (!config) {
     if (isDashboard) {
@@ -66,8 +69,16 @@ export const config = {
     "/dashboard/:path*",
     "/onboarding",
     "/onboarding/:path*",
+    "/sun-ai",
+    "/sun-ai/:path*",
+    "/tasks",
+    "/tasks/:path*",
+    "/profile",
+    "/profile/:path*",
     "/timetable/:path*",
     "/api/timetable/:path*",
+    "/api/notifications/:path*",
+    "/api/sun-ai/:path*",
     "/api/onboarding/:path*",
   ],
 };

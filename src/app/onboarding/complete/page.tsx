@@ -11,6 +11,11 @@ export const metadata: Metadata = {
 export default async function OnboardingCompletePage() {
   const { client, user } = await requireUser();
 
+  await client
+    .from("profiles")
+    .update({ onboarding_completed: true })
+    .eq("id", user.id);
+
   const [profileRes, studentRes] = await Promise.all([
     client
       .from("profiles")

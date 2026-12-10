@@ -84,7 +84,8 @@ export function Step3TimetableChoice({
         return;
       }
       const target =
-        CHOICES.find((c) => c.choice === selected)?.destination ?? "/dashboard";
+        CHOICES.find((c) => c.choice === selected)?.destination ??
+        "/onboarding/confirm";
       router.push(target);
       router.refresh();
     } catch {

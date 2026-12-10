@@ -2,7 +2,20 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarDays, MapPin, Pencil, UserRound } from "lucide-react";
+import {
+  CalendarDays,
+  Check,
+  ClipboardCheck,
+  FilePlus2,
+  MapPin,
+  MoreHorizontal,
+  Pencil,
+  Play,
+  Sun,
+  UploadCloud,
+  UserRound,
+  Utensils,
+} from "lucide-react";
 import {
   addDays,
   dateInZone,
@@ -477,7 +490,7 @@ export function TimetableScreen() {
   const { academic, service, setDraft, setDirty } = useTimetable();
   const now = useClock();
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  const [mode, setMode] = useState<"daily" | "weekly">("daily");
+  const [mode, setMode] = useState<"weekly" | "daily" | "subjects">("weekly");
   const [resultResource, setResource] = useState<Resource<ScheduleData>>({
     status: "loading",
   });
@@ -551,7 +564,7 @@ export function TimetableScreen() {
   return (
     <>
       <PageHeading
-        title="My timetable"
+        title="My Timetable"
         description={
           academic.semester
             ? `Semester ${academic.semester}${academic.institution ? ` · ${academic.institution}` : ""}`
@@ -559,13 +572,22 @@ export function TimetableScreen() {
         }
         back="/dashboard"
       >
-        <Link
-          className="tt-icon-button"
-          aria-label="Edit timetable"
-          href="/timetable/edit"
-        >
-          <Pencil size={19} />
-        </Link>
+        <div className="tt-head-actions">
+          <Link
+            className="tt-icon-button"
+            aria-label="Edit timetable"
+            href="/timetable/edit"
+          >
+            <Pencil size={19} />
+          </Link>
+          <Link
+            className="tt-icon-button"
+            aria-label="Manage timetable versions"
+            href="/timetable/manage"
+          >
+            <MoreHorizontal size={19} />
+          </Link>
+        </div>
       </PageHeading>
       <div className="tt-date-bar">
         <CalendarDays size={19} />
@@ -592,8 +614,9 @@ export function TimetableScreen() {
         value={mode}
         onChange={setMode}
         options={[
-          { value: "daily", label: "Daily" },
-          { value: "weekly", label: "Weekly" },
+          { value: "weekly", label: "Week" },
+          { value: "daily", label: "Today" },
+          { value: "subjects", label: "Subjects" },
         ]}
       />
       {date && (
@@ -658,6 +681,8 @@ export function TimetableScreen() {
           academic={academic}
           onSelect={select}
         />
+      ) : mode === "subjects" ? (
+        <SubjectsOverview entries={resource.data.entries} onSelect={select} />
       ) : (
         <WeeklyTimetable
           data={resource.data}
@@ -665,6 +690,35 @@ export function TimetableScreen() {
           onSelect={select}
         />
       )}
+      {resource.status === "ready" && resource.data.version ? (
+        <TodayStripCard
+          entries={resource.data.entries}
+          exceptions={resource.data.exceptions}
+          date={date}
+          now={now}
+          timezone={academic.timezone}
+          onViewDayPlan={() => setMode("daily")}
+          onSelect={select}
+        />
+      ) : null}
+      <section className="tt-quick-grid" aria-label="Quick timetable actions">
+        <Link href="/timetable/edit" className="tt-quick-tile">
+          <ClipboardCheck size={20} strokeWidth={1.8} />
+          <span>Update Today&apos;s Classes</span>
+        </Link>
+        <Link href="/tasks" className="tt-quick-tile">
+          <FilePlus2 size={20} strokeWidth={1.8} />
+          <span>Add Assignment</span>
+        </Link>
+        <Link href="/timetable/upload" className="tt-quick-tile">
+          <UploadCloud size={20} strokeWidth={1.8} />
+          <span>Upload Notes</span>
+        </Link>
+        <Link href="/sun-ai" className="tt-quick-tile is-sun">
+          <Sun size={20} strokeWidth={1.8} />
+          <span>Ask SUN AI</span>
+        </Link>
+      </section>
       {message && <Notice error>{message}</Notice>}
       {selected && resource.status === "ready" && (
         <ClassDetailsSheet
@@ -689,5 +743,143 @@ export function TimetableScreen() {
         />
       )}
     </>
+  );
+}
+
+function TodayStripCard({
+  entries,
+  exceptions,
+  date,
+  now,
+  timezone,
+  onViewDayPlan,
+  onSelect,
+}: {
+  entries: TimetableEntry[];
+  exceptions: ScheduleData["exceptions"];
+  date: string;
+  now: Date | null;
+  timezone?: string;
+  onViewDayPlan: () => void;
+  onSelect: (entry: TimetableEntry) => void;
+}) {
+  const dayClasses = scheduleForDate(entries, exceptions, date);
+  const currentMins = now
+    ? minutes(
+        new Intl.DateTimeFormat("en-GB", {
+          timeZone: timezone || "UTC",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        }).format(now),
+      )
+    : -1;
+  const nextId =
+    dayClasses.find(
+      (c) =>
+        c.status !== "cancelled" &&
+        c.sessionType !== "break" &&
+        c.sessionType !== "free" &&
+        minutes(c.endTime) > currentMins,
+    )?.id ?? null;
+
+  return (
+    <section className="tt-today-strip-card" aria-label="Today's classes strip">
+      <div className="tt-today-strip-head">
+        <div>
+          <h3>Today&apos;s Classes</h3>
+          <p>{date}</p>
+        </div>
+        <button
+          type="button"
+          className="tt-pill-link"
+          onClick={onViewDayPlan}
+        >
+          View Day Plan →
+        </button>
+      </div>
+      {dayClasses.length > 0 ? (
+        <div className="tt-today-strip-row">
+          {dayClasses.map((entry) => {
+            const isBreak =
+              entry.sessionType === "break" || entry.sessionType === "free";
+            const isElapsed =
+              currentMins >= 0 && minutes(entry.endTime) <= currentMins;
+            const isNext = entry.id === nextId;
+            return (
+              <button
+                key={entry.id}
+                type="button"
+                className={`tt-strip-pill tt-tone-${entry.subject.color}${isNext ? " is-next" : ""}${isBreak ? " is-break" : ""}`}
+                onClick={() => onSelect(entry)}
+              >
+                {isBreak ? (
+                  <Utensils size={14} aria-hidden="true" />
+                ) : isElapsed ? (
+                  <span className="tt-strip-badge is-done" aria-hidden="true">
+                    <Check size={10} strokeWidth={3} />
+                  </span>
+                ) : isNext ? (
+                  <span className="tt-strip-badge is-next" aria-hidden="true">
+                    <Play size={9} fill="currentColor" />
+                  </span>
+                ) : null}
+                <strong>{entry.subject.name}</strong>
+                <span>{entry.startTime}</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="tt-muted">No classes scheduled for this date.</p>
+      )}
+    </section>
+  );
+}
+
+function SubjectsOverview({
+  entries,
+  onSelect,
+}: {
+  entries: TimetableEntry[];
+  onSelect: (entry: TimetableEntry) => void;
+}) {
+  const bySubject = new Map<
+    string,
+    { first: TimetableEntry; count: number }
+  >();
+  for (const e of entries) {
+    if (e.sessionType === "break" || e.sessionType === "free") continue;
+    const key = e.subject.id || e.subject.name.toLowerCase();
+    const existing = bySubject.get(key);
+    if (existing) existing.count += 1;
+    else bySubject.set(key, { first: e, count: 1 });
+  }
+  const list = Array.from(bySubject.values());
+  if (list.length === 0) {
+    return (
+      <StatePanel
+        title="No subjects yet."
+        message="Add classes to your timetable to see your subjects grouped here."
+      />
+    );
+  }
+  return (
+    <section className="tt-subjects-grid" aria-label="Subjects overview">
+      {list.map(({ first, count }) => (
+        <button
+          key={first.id}
+          type="button"
+          className={`tt-subject-card tt-tone-${first.subject.color}`}
+          onClick={() => onSelect(first)}
+        >
+          <strong>{first.subject.name}</strong>
+          <span>
+            {count} {count === 1 ? "session" : "sessions"} / week
+            {first.faculty ? ` · ${first.faculty}` : ""}
+          </span>
+        </button>
+      ))}
+    </section>
   );
 }

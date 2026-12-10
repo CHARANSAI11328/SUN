@@ -2,47 +2,94 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "../auth/server";
 
+export type AssignmentStatus = "pending" | "in_progress" | "completed";
+
 export interface FocusTaskRow {
   id: string;
   title: string;
+  description: string;
+  subject_name: string;
+  due_date: string | null;
+  status: AssignmentStatus;
   completed: boolean;
+  completed_at: string | null;
   is_travel_task: boolean;
   created_at: string;
 }
 
-export async function addFocusTaskAction(
+const SELECT_TASK_COLS =
+  "id, title, description, subject_name, due_date, status, completed, completed_at, is_travel_task, created_at";
+
+export async function createFocusTaskAction(
   title: string,
   isTravelTask = false,
-): Promise<{ ok: boolean; error?: string }> {
+  extras?: {
+    description?: string;
+    subjectName?: string;
+    dueDate?: string | null;
+    status?: AssignmentStatus;
+  },
+): Promise<{ ok: boolean; task?: FocusTaskRow; error?: string }> {
   const { client, user } = await requireUser();
-  const cleaned = title.trim();
-  if (!cleaned || cleaned.length > 160) {
-    return { ok: false, error: "Enter a task using 1–160 characters." };
+  const clean = String(title ?? "").trim().slice(0, 140);
+  if (!clean) {
+    return { ok: false, error: "Enter a title before adding." };
   }
 
-  const { error } = await client.from("daily_focus_tasks").insert({
-    user_id: user.id,
-    title: cleaned,
-    completed: false,
-    is_travel_task: Boolean(isTravelTask),
-  });
+  const description = String(extras?.description ?? "").trim().slice(0, 300);
+  const subjectName = String(extras?.subjectName ?? "").trim().slice(0, 80);
+  const rawDate = extras?.dueDate ? String(extras.dueDate).trim() : "";
+  const dueDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : null;
+  const status: AssignmentStatus =
+    extras?.status === "in_progress" || extras?.status === "completed"
+      ? extras.status
+      : "pending";
+  const completed = status === "completed";
 
-  if (error) {
-    return { ok: false, error: "Could not add task. Please try again." };
+  const { data, error } = await client
+    .from("daily_focus_tasks")
+    .insert({
+      user_id: user.id,
+      title: clean,
+      description,
+      subject_name: subjectName,
+      due_date: dueDate,
+      status,
+      completed,
+      completed_at: completed ? new Date().toISOString() : null,
+      is_travel_task: Boolean(isTravelTask),
+    })
+    .select(SELECT_TASK_COLS)
+    .single();
+
+  if (error || !data) {
+    return { ok: false, error: "Could not save assignment right now." };
   }
 
   revalidatePath("/dashboard");
-  return { ok: true };
+  revalidatePath("/tasks");
+  return { ok: true, task: data as FocusTaskRow };
 }
 
 export async function toggleFocusTaskAction(
   taskId: string,
   completed: boolean,
+  status?: AssignmentStatus,
 ): Promise<{ ok: boolean; error?: string }> {
   const { client, user } = await requireUser();
+  if (!taskId) return { ok: false, error: "Invalid task." };
+
+  const nextCompleted = Boolean(completed);
+  const nextStatus: AssignmentStatus =
+    status ?? (nextCompleted ? "completed" : "pending");
+
   const { error } = await client
     .from("daily_focus_tasks")
-    .update({ completed })
+    .update({
+      completed: nextCompleted,
+      status: nextStatus,
+      completed_at: nextCompleted ? new Date().toISOString() : null,
+    })
     .eq("id", taskId)
     .eq("user_id", user.id);
 
@@ -51,6 +98,7 @@ export async function toggleFocusTaskAction(
   }
 
   revalidatePath("/dashboard");
+  revalidatePath("/tasks");
   return { ok: true };
 }
 
@@ -58,6 +106,8 @@ export async function deleteFocusTaskAction(
   taskId: string,
 ): Promise<{ ok: boolean; error?: string }> {
   const { client, user } = await requireUser();
+  if (!taskId) return { ok: false, error: "Invalid task." };
+
   const { error } = await client
     .from("daily_focus_tasks")
     .delete()
@@ -69,52 +119,6 @@ export async function deleteFocusTaskAction(
   }
 
   revalidatePath("/dashboard");
-  return { ok: true };
-}
-
-export async function updateProfileSettingsAction(input: {
-  fullName: string;
-  preferredName: string;
-  institutionName: string;
-  degree: string;
-  department: string;
-  academicYear: string;
-  semester: string;
-  preferredLanguage: "en" | "te";
-}): Promise<{ ok: boolean; error?: string }> {
-  const { client, user } = await requireUser();
-  const fullName = input.fullName.trim().slice(0, 100);
-  const preferredName = input.preferredName.trim().slice(0, 80);
-  if (!fullName) {
-    return { ok: false, error: "Enter your full name." };
-  }
-
-  const { error: profErr } = await client
-    .from("profiles")
-    .update({ full_name: fullName })
-    .eq("id", user.id);
-  if (profErr) {
-    return { ok: false, error: "Could not update your profile name." };
-  }
-
-  const { error: stuErr } = await client.from("student_profiles").upsert(
-    {
-      user_id: user.id,
-      preferred_name: preferredName || fullName.split(" ")[0] || fullName,
-      preferred_language: input.preferredLanguage === "te" ? "te" : "en",
-      institution_name: input.institutionName.trim().slice(0, 160),
-      degree: input.degree.trim().slice(0, 100),
-      department: input.department.trim().slice(0, 120),
-      academic_year: input.academicYear.trim().slice(0, 40),
-      semester: input.semester.trim().slice(0, 40),
-    },
-    { onConflict: "user_id" },
-  );
-
-  if (stuErr) {
-    return { ok: false, error: "Could not save your student profile." };
-  }
-
-  revalidatePath("/dashboard");
+  revalidatePath("/tasks");
   return { ok: true };
 }

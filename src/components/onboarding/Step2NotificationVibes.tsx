@@ -16,6 +16,10 @@ import {
 import { Logo } from "../Logo";
 import { NotificationVibesIllustration } from "./NotificationVibesIllustration";
 import { saveOnboardingStepAction } from "../../lib/onboarding/actions";
+import {
+  sendTestSunLetterPush,
+  subscribeToSunLetterPush,
+} from "../../lib/notifications/webPushClient";
 import type {
   NotificationCategory,
   NotificationsData,
@@ -101,6 +105,25 @@ export function Step2NotificationVibes({
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [pushStatus, setPushStatus] = useState("");
+  const [pushBusy, setPushBusy] = useState(false);
+
+  async function handleEnablePush() {
+    if (pushBusy) return;
+    setPushBusy(true);
+    setPushStatus("");
+    try {
+      const sub = await subscribeToSunLetterPush();
+      if (!sub.ok) {
+        setPushStatus(sub.message);
+        return;
+      }
+      const test = await sendTestSunLetterPush();
+      setPushStatus(test.ok ? "Push enabled & test notification sent!" : sub.message);
+    } finally {
+      setPushBusy(false);
+    }
+  }
 
   function toggleCategory(category: VibeKey) {
     setToggles((prev) => ({ ...prev, [category]: !prev[category] }));
@@ -290,6 +313,22 @@ export function Step2NotificationVibes({
               These choices help personalize your reminders and messages.
             </span>
           </p>
+
+          <div className="ob2-push-row">
+            <button
+              type="button"
+              className="ob4-edit-btn"
+              onClick={handleEnablePush}
+              disabled={pushBusy}
+            >
+              {pushBusy ? "Connecting…" : "Enable Device Push & Test"}
+            </button>
+            {pushStatus ? (
+              <span className="ob2-push-status" role="status">
+                {pushStatus}
+              </span>
+            ) : null}
+          </div>
 
           {error ? (
             <p className="ob1-error" role="alert">
