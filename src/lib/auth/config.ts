@@ -8,5 +8,4 @@ export function authConfig() {
     return null;
   return { url, key, origin };
 }
-export const futureDestination = (completed: boolean) =>
-  completed ? "/dashboard" : "/onboarding";
+export const futureDestination = () => "/dashboard";

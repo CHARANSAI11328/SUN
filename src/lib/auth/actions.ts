@@ -82,7 +82,7 @@ export async function authenticate(
         path: "/",
         ...(remember ? { maxAge: 60 * 60 * 24 * 30 } : {}),
       });
-      destination = "/auth/complete";
+      destination = "/dashboard";
     } else if (mode === "signup") {
       const { error } = await client.auth.signUp({
         email,

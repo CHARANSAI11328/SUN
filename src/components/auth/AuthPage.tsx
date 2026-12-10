@@ -45,7 +45,7 @@ export async function AuthPage({
       !params.error &&
       !params.reset
     ) {
-      redirect("/onboarding");
+      redirect("/dashboard");
     }
     if (mode === "reset-password") {
       resetAllowed =

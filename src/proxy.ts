@@ -3,9 +3,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { authConfig } from "./lib/auth/config";
 export async function proxy(request: NextRequest) {
   const config = authConfig();
-  const isOnboarding = request.nextUrl.pathname.startsWith("/onboarding");
+  const isDashboard = request.nextUrl.pathname.startsWith("/dashboard");
   if (!config) {
-    if (isOnboarding) {
+    if (isDashboard) {
       const redir = NextResponse.redirect(new URL("/login", request.url));
       redir.headers.set("Cache-Control", "private, no-store");
       return redir;
@@ -42,7 +42,7 @@ export async function proxy(request: NextRequest) {
   const {
     data: { user },
   } = await client.auth.getUser();
-  if (isOnboarding && (!user || !user.email_confirmed_at)) {
+  if (isDashboard && (!user || !user.email_confirmed_at)) {
     const dest = new URL(!user ? "/login" : "/verify-email", config.origin);
     const redir = NextResponse.redirect(dest);
     redir.headers.set("Cache-Control", "private, no-store");
@@ -59,8 +59,8 @@ export const config = {
     "/forgot-password",
     "/reset-password",
     "/auth/:path*",
-    "/onboarding",
-    "/onboarding/:path*",
+    "/dashboard",
+    "/dashboard/:path*",
     "/api/onboarding/:path*",
   ],
 };

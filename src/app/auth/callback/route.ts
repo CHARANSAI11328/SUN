@@ -45,11 +45,11 @@ export async function GET(request: NextRequest) {
         });
         return finish("/reset-password");
       }
-      return finish("/auth/complete");
+      return finish("/dashboard");
     }
     if (code) {
       const { error } = await client.auth.exchangeCodeForSession(code);
-      if (!error) return finish("/auth/complete");
+      if (!error) return finish("/dashboard");
     }
   } catch {
     return finish("/login?error=callback");

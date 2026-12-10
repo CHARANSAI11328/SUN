@@ -18,7 +18,7 @@ export default async function Complete({
     .single();
   const params = await searchParams;
   if (!error && profile && !params.error) {
-    redirect("/onboarding");
+    redirect("/dashboard");
   }
   return (
     <AuthLayout>
@@ -39,7 +39,7 @@ export default async function Complete({
           <span className="field-hint">
             {" "}
             Future destination:{" "}
-            {futureDestination(profile.onboarding_completed)}
+            {futureDestination()}
           </span>
         </p>
       )}
