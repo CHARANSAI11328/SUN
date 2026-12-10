@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { requireUser } from "../../lib/auth/server";
 import {
   DashboardClient,
@@ -34,6 +35,11 @@ export default async function DashboardPage() {
       .eq("user_id", user.id)
       .order("created_at", { ascending: false }),
   ]);
+
+  const preferredName = studentRes.data?.preferred_name?.trim() ?? "";
+  if (!preferredName) {
+    redirect("/onboarding");
+  }
 
   const fullName =
     profileRes.data?.full_name ||

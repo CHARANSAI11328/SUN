@@ -12,6 +12,8 @@ SunLetter is a mobile-first student companion web application and Android wrappe
 
 - **Authentication & Security**
   - Email/password sign-up and sign-in, Google OAuth, email verification, and password recovery powered by Supabase Auth and Row Level Security (RLS).
+- **5-Step Personalized Onboarding (`/onboarding`)**
+  - Guided pastel setup flow for personal name & live notification preview, notification vibes, timetable setup choice, setup confirmation summary, and completion.
 - **Timetable Workspace (`/timetable`)**
   - **Image Upload & Local OCR**: Upload a timetable photo to private storage, crop/rotate/zoom in-browser, and extract classes locally via a `tesseract.js` Web Worker with editable review before confirmation.
   - **Manual Timetable Builder**: Create classes, labs, breaks, and free periods across weekdays with overlap validation, session splitting/merging, and draft saving.

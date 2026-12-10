@@ -9,16 +9,19 @@ const features = [
   {
     icon: BusFront,
     title: "Make every journey count",
+    mobileText: "Make the most of\nyour travel time",
     text: "Learn and revise during your daily travel.",
   },
   {
     icon: CalendarDays,
     title: "Stay effortlessly organized",
+    mobileText: "Plan, study and stay on track",
     text: "Keep your classes, study plans and priorities together.",
   },
   {
     icon: Bell,
     title: "A little reminder, right on time",
+    mobileText: "Gentle, personalized\nreminders",
     text: "Receive gentle reminders that fit your routine.",
   },
 ];
@@ -44,7 +47,33 @@ export function Landing() {
       <motion.header className="brand" {...reveal}>
         <Logo />
         <p className="wordmark">{brand.name}</p>
-        <p className="tagline">{brand.tagline}</p>
+        <p className="tagline desktop-only">{brand.tagline}</p>
+        <p className="tagline mobile-only">
+          Your Personal
+          <br />
+          Academic Companion
+        </p>
+        <svg
+          className="mobile-only brand-flourish"
+          width="88"
+          height="18"
+          viewBox="0 0 88 18"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M4 13C24 16 44 15 62 11"
+            stroke="#75608f"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          />
+          <path
+            d="M72 4.5C70.6 3.1 68.3 3.4 67.5 5.1C66.7 6.8 67.8 9.1 72 12C76.2 9.1 77.3 6.8 76.5 5.1C75.7 3.4 73.4 3.1 72 4.5Z"
+            stroke="#654b80"
+            strokeWidth="1.4"
+            fill="#f5e2e7"
+          />
+        </svg>
       </motion.header>
       <motion.div className="hero" {...reveal}>
         <Image
@@ -69,7 +98,7 @@ export function Landing() {
       <section className="features" aria-label="Planned SunLetter features">
         <p className="eyebrow">A little of what’s ahead</p>
         <ul>
-          {features.map(({ icon: Icon, title, text }, index) => (
+          {features.map(({ icon: Icon, title, mobileText, text }, index) => (
             <motion.li
               key={title}
               {...reveal}
@@ -81,10 +110,11 @@ export function Landing() {
               <span className={`feature-icon accent-${index}`}>
                 <Icon size={23} strokeWidth={1.6} />
               </span>
-              <div>
+              <div className="desktop-only">
                 <h2>{title}</h2>
                 <p>{text}</p>
               </div>
+              <p className="mobile-only mobile-feature-text">{mobileText}</p>
             </motion.li>
           ))}
         </ul>
