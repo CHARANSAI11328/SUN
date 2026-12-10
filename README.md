@@ -1,5 +1,7 @@
 # SunLetter
 
+**Live Website**: https://sunletter.vercel.app
+
 Phase 01–03 implement the public welcome page (`/`), Supabase authentication (`/login`, `/signup`, `/forgot-password`, `/reset-password`, `/verify-email`, `/auth/callback`, `/auth/complete`), and the complete 7-step personalized student onboarding experience (`/onboarding`) using Next.js App Router, strict TypeScript, Tailwind CSS, Lucide, Motion, and Supabase.
 
 ## Development
