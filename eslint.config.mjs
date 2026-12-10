@@ -1,3 +1,3 @@
 import { defineConfig } from "eslint/config";
 import next from "eslint-config-next/core-web-vitals";
-export default defineConfig([...next, { ignores: [".next/**", "android/**", "mobile-shell/**"] }]);
+export default defineConfig([...next, { ignores: [".next/**", ".next-timetable-tests/**", "tests/timetable-app/.next/**", "android/**", "mobile-shell/**"] }]);

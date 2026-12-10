@@ -1,5 +1,9 @@
 node_modules/
 .next/
+tests/timetable-app/.next/
+tests/timetable-app/next-env.d.ts
+tests/timetable-app/AGENTS.md
+.next-timetable-tests/
 *.tsbuildinfo
 
 

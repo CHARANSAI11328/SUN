@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { authConfig } from "./lib/auth/config";
 export async function proxy(request: NextRequest) {
   const config = authConfig();
-  const isDashboard = request.nextUrl.pathname.startsWith("/dashboard");
+  const isDashboard = request.nextUrl.pathname.startsWith("/dashboard") || request.nextUrl.pathname.startsWith("/timetable");
   if (!config) {
     if (isDashboard) {
       const redir = NextResponse.redirect(new URL("/login", request.url));
@@ -61,6 +61,7 @@ export const config = {
     "/auth/:path*",
     "/dashboard",
     "/dashboard/:path*",
+    "/timetable/:path*",
     "/api/onboarding/:path*",
   ],
 };
