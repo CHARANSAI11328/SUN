@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { ViewTransition } from "react";
 import { ArrowRight, Sunrise } from "lucide-react";
 import { Logo } from "./Logo";
 import { brand, navigation } from "../config/brand";
@@ -30,7 +31,11 @@ export function Landing() {
           <Logo />
           {brand.name}
         </div>
-        <Link className="sun-login" href={navigation.login}>
+        <Link
+          className="sun-login"
+          href={navigation.login}
+          transitionTypes={["sun-login"]}
+        >
           Sign in <ArrowRight size={17} />
         </Link>
       </header>
@@ -53,15 +58,21 @@ export function Landing() {
             Get Started <ArrowRight size={21} />
           </Link>
         </div>
-        <Image
-          className="sun-journey"
-          src="/assets/sunrise-bus-journey.webp"
-          width={1122}
-          height={1402}
-          priority
-          sizes="(min-width: 850px) 46vw, 88vw"
-          alt="A student in headphones watches the sunrise from her bus seat."
-        />
+        <ViewTransition
+          name="sunrise"
+          default="none"
+          share={{ "sun-login": "auto", default: "none" }}
+        >
+          <Image
+            className="sun-journey"
+            src="/assets/sunrise-bus-journey.webp"
+            width={1122}
+            height={1402}
+            priority
+            sizes="(min-width: 850px) 46vw, 88vw"
+            alt="A student in headphones watches the sunrise from her bus seat."
+          />
+        </ViewTransition>
       </section>
       <ul className="sun-features">
         {features.map(([art, title, detail]) => (

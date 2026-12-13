@@ -127,7 +127,9 @@ body
   box-shadow: var(--lift);
 }
 .sun-intro {
+  --journey-height: clamp(465px, 65svh, 695px);
   display: grid;
+  grid-template-rows: minmax(var(--journey-height), auto);
   grid-template-columns: 1.08fr 1fr;
   align-items: center;
   gap: 2vw;
@@ -169,8 +171,9 @@ body
   font-weight: 750;
 }
 .sun-journey {
-  width: 100%;
-  height: clamp(465px, 65svh, 695px);
+  width: min(100%, calc(var(--journey-height) * 1122 / 1402));
+  height: auto;
+  justify-self: center;
   object-fit: contain;
   filter: drop-shadow(0 16px 22px #683c7e0e);
 }
@@ -223,8 +226,10 @@ body
   justify-content: center;
 }
 .auth-story > img {
-  max-height: 58svh;
-  margin-top: 24px;
+  display: block;
+  width: min(100%, calc(58svh * 1122 / 1402));
+  max-height: none;
+  margin: 24px auto 0;
 }
 .auth-panel .button {
   border-radius: 15px;
@@ -886,14 +891,12 @@ body .tt-shell .tt-state {
     font-size: 14px;
   }
   .sun-intro {
+    --journey-height: clamp(225px, 38svh, 410px);
     display: flex;
     flex-direction: column-reverse;
     gap: 6px;
     padding: 15px 0 30px;
     text-align: center;
-  }
-  .sun-journey {
-    height: clamp(225px, 38svh, 410px);
   }
   .sun-copy {
     padding: 0;
@@ -1091,6 +1094,53 @@ body .tt-shell .tt-state {
   }
   .tt-shell .tt-heading-row {
     flex-wrap: wrap;
+  }
+}
+/* Keep the illustration above both pages until it clears the sign-in form. */
+:root:active-view-transition-type(sun-login)::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(sunrise) {
+  z-index: 1;
+  animation-duration: 800ms;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.2, 1);
+}
+:root:active-view-transition-type(sun-login) .auth-panel {
+  view-transition-name: login-panel;
+}
+::view-transition-new(login-panel) {
+  animation: login-reveal 440ms cubic-bezier(0.2, 0.7, 0.2, 1) 360ms both;
+}
+@keyframes login-reveal {
+  from {
+    opacity: 0;
+    translate: 32px 0;
+  }
+}
+@media (max-width: 899px) {
+  /* The narrow login layout has no left column for the artwork. */
+  ::view-transition-old(sunrise) {
+    animation: sunrise-exit 350ms ease-in both;
+  }
+  @keyframes sunrise-exit {
+    to {
+      opacity: 0;
+      translate: -18% 0;
+    }
+  }
+  ::view-transition-new(login-panel) {
+    animation-delay: 220ms;
+    animation-duration: 350ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:active-view-transition-type(sun-login)::view-transition-group(*),
+  :root:active-view-transition-type(sun-login)::view-transition-old(*),
+  :root:active-view-transition-type(sun-login)::view-transition-new(*) {
+    animation: none !important;
+  }
+  :root:active-view-transition-type(sun-login)::view-transition-old(*) {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
