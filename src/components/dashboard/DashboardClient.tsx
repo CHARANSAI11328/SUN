@@ -104,7 +104,14 @@ export function DashboardClient({
   }
 
   const displayName = preferredName.trim() || "there";
-  const pendingCount = tasks.filter((t) => !t.completed).length;
+  const openTasks = tasks.filter(
+    (t) => !t.completed && t.status !== "completed",
+  );
+  const doneTasks = tasks.filter(
+    (t) => t.completed || t.status === "completed",
+  );
+  const pendingCount = openTasks.length;
+  const visibleTasks = [...openTasks, ...doneTasks].slice(0, 6);
 
   return (
     <main id="main" className="dash-shell home-shell">
@@ -300,15 +307,15 @@ export function DashboardClient({
           </div>
 
           <div className="dash-journey-actions">
-            <Link href="/sun-ai" className="dash-pill-action">
+            <Link href="/sun-ai?mode=learn" className="dash-pill-action">
               <Headphones size={16} aria-hidden="true" />
               <span>Listen to concept</span>
             </Link>
-            <Link href="/sun-ai" className="dash-pill-action">
+            <Link href="/sun-ai?mode=summary" className="dash-pill-action">
               <FileText size={16} aria-hidden="true" />
               <span>Quick summary</span>
             </Link>
-            <Link href="/sun-ai" className="dash-pill-action">
+            <Link href="/sun-ai?mode=doubt" className="dash-pill-action">
               <Sparkles size={16} aria-hidden="true" />
               <span>Ask SUN AI</span>
             </Link>
@@ -330,7 +337,8 @@ export function DashboardClient({
               <CheckSquare size={19} strokeWidth={2} aria-hidden="true" />
               <span>Pending for You</span>
             </h2>
-            <span
+            <Link
+              href="/onboarding/notifications?from=dashboard"
               className={
                 remindersActive
                   ? "dash-status-pill"
@@ -341,7 +349,7 @@ export function DashboardClient({
               <span>
                 {remindersActive ? "Reminders active" : "Reminders paused"}
               </span>
-            </span>
+            </Link>
           </div>
 
           <div className="dash-tasks-body">
@@ -349,9 +357,9 @@ export function DashboardClient({
               <SunLetterEnvelopeIllustration />
             </div>
             <div>
-              {tasks.length > 0 ? (
+              {visibleTasks.length > 0 ? (
                 <ul className="dash-task-list">
-                  {tasks.map((task) => (
+                  {visibleTasks.map((task) => (
                     <li key={task.id} className="dash-task-item">
                       <input
                         type="checkbox"
@@ -405,6 +413,18 @@ export function DashboardClient({
                   {taskError}
                 </p>
               ) : null}
+              <div className="dash-tasks-footer">
+                {tasks.length > visibleTasks.length ? (
+                  <span className="dash-sub">
+                    Showing {visibleTasks.length} of {tasks.length} items
+                  </span>
+                ) : (
+                  <span />
+                )}
+                <Link href="/tasks" className="tt-pill-link dash-view-all-link">
+                  View all in Tasks →
+                </Link>
+              </div>
             </div>
           </div>
         </section>

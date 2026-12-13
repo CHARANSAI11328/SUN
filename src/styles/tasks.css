@@ -21,9 +21,9 @@
   width: 44px;
   height: 44px;
   border-radius: 14px;
-  background: #f3e8fa;
-  border: 1.5px solid #e1d0ef;
-  color: #8b68b8;
+  background: var(--lavender-soft);
+  border: 1.5px solid var(--border);
+  color: var(--plum);
   display: grid;
   place-items: center;
   flex: none;
@@ -34,13 +34,13 @@
   font-size: clamp(20px, 5.2vw, 24px);
   font-weight: 800;
   line-height: 1.15;
-  color: #4f3a6b;
+  color: var(--ink);
 }
 
 .tasks-hero-left p {
   margin: 3px 0 0;
   font-size: 13px;
-  color: #655973;
+  color: var(--muted);
 }
 
 .tasks-hero-art {
@@ -48,7 +48,7 @@
   height: 70px;
   border-radius: 16px;
   overflow: hidden;
-  border: 1px solid #e5d8f0;
+  border: 1px solid var(--border-soft);
   flex: none;
 }
 
@@ -65,23 +65,24 @@
   gap: 4px;
   padding: 4px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1.5px solid #e4d6f0;
+  background: var(--surface-strong);
+  border: 1.5px solid var(--border);
 }
 
 .tasks-tab {
+  min-height: 44px;
   padding: 7px 6px;
   border-radius: 9999px;
   border: 0;
   background: transparent;
-  color: #655973;
+  color: var(--muted);
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
 }
 
 .tasks-tab.is-active {
-  background: linear-gradient(90deg, #9d7ec7 0%, #7d5ea6 100%);
+  background: var(--accent-grad);
   color: #ffffff;
 }
 
@@ -94,7 +95,7 @@
 .tasks-stat-card {
   padding: 10px 6px;
   border-radius: 16px;
-  border: 1.5px solid #e6daf2;
+  border: 1.5px solid var(--border-soft);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -103,36 +104,63 @@
 }
 
 .tasks-stat-card.is-lavender {
-  background: #f5eefb;
-  color: #a66cc2;
+  background: var(--lavender-soft);
+  color: var(--plum);
 }
 
 .tasks-stat-card.is-sunshine {
-  background: #fdf6e4;
-  color: #d99b32;
+  background: var(--sunshine-soft);
+  color: #b87a14;
 }
 
 .tasks-stat-card.is-sage {
-  background: #eef6ea;
-  color: #5b9344;
+  background: var(--sage-soft);
+  color: #4b7d37;
 }
 
 .tasks-stat-card.is-sky {
   background: #edf3fc;
-  color: #5a82c4;
+  color: #3f69ad;
 }
 
 .tasks-stat-card strong {
   font-size: 20px;
   font-weight: 800;
-  color: #3f2e56;
+  color: var(--ink);
   line-height: 1.1;
 }
 
 .tasks-stat-card span {
   font-size: 11px;
   font-weight: 700;
-  color: #655973;
+  color: var(--muted);
+}
+
+.tasks-error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #fbe9e8;
+  border: 1px solid #ecc6c4;
+  color: #8c2929;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tasks-error-banner button {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 9999px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex: none;
 }
 
 .tasks-section {
@@ -140,11 +168,11 @@
 }
 
 .tasks-flame {
-  color: #e4843d !important;
+  color: #d96b27 !important;
 }
 
 .tasks-green {
-  color: #5b9344 !important;
+  color: #4b7d37 !important;
 }
 
 .tasks-list {
@@ -159,9 +187,9 @@
   gap: 10px;
   padding: 10px 12px;
   border-radius: 16px;
-  background: #faf7fd;
-  border: 1px solid #e6daf2;
-  border-left: 4px solid #b698dc;
+  background: var(--surface-tint);
+  border: 1px solid var(--border-soft);
+  border-left: 4px solid var(--lavender);
 }
 
 .tasks-item.is-due {
@@ -180,8 +208,8 @@
   width: 36px;
   height: 36px;
   border-radius: 12px;
-  background: #efe5f8;
-  color: #7d5ea6;
+  background: var(--lavender-soft);
+  color: var(--plum);
   display: grid;
   place-items: center;
   flex: none;
@@ -194,7 +222,7 @@
 
 .tasks-item-icon.is-done {
   background: #e5f2df;
-  color: #5b9344;
+  color: #4b7d37;
 }
 
 .tasks-item-body {
@@ -206,13 +234,20 @@
   margin: 0;
   font-size: 14px;
   font-weight: 800;
-  color: #3f2e56;
+  color: var(--ink);
 }
 
 .tasks-item-body p {
   margin: 2px 0 4px;
   font-size: 12px;
-  color: #655973;
+  color: var(--muted);
+}
+
+.tasks-item-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
 }
 
 .tasks-subject-pill {
@@ -220,10 +255,21 @@
   padding: 2px 8px;
   border-radius: 9999px;
   background: #ffffff;
-  border: 1px solid #e1d4ee;
+  border: 1px solid var(--border);
   font-size: 11px;
   font-weight: 700;
-  color: #5b4578;
+  color: var(--focus);
+}
+
+.tasks-progress-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: var(--lavender-soft);
+  border: 1px solid var(--lavender);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--focus);
 }
 
 .tasks-item-meta {
@@ -240,31 +286,80 @@
   gap: 4px;
   font-size: 11px;
   font-weight: 700;
-  color: #5c506b;
+  color: var(--muted);
 }
 
 .tasks-days-left {
   padding: 2px 8px;
   border-radius: 9999px;
-  background: #efe5f8;
-  color: #5e4383;
+  background: var(--lavender-soft);
+  color: var(--focus);
   font-size: 11px;
   font-weight: 700;
 }
 
 .tasks-days-left.is-urgent {
   background: #fce5ea;
-  color: #b0465e;
+  color: #a63750;
+}
+
+.tasks-item-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  margin-left: auto;
+}
+
+.tasks-status-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  color: var(--focus);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tasks-status-btn:hover {
+  background: var(--lavender-soft);
+}
+
+.tasks-status-btn.is-running {
+  background: var(--lavender-soft);
+  border-color: var(--lavender);
 }
 
 .tasks-check-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.tasks-check-dot {
   width: 22px;
   height: 22px;
   border-radius: 9999px;
-  border: 2px solid #cbb9e0;
+  border: 2px solid var(--lavender);
   background: #ffffff;
-  cursor: pointer;
-  flex: none;
+  display: block;
+}
+
+.tasks-check-circle:hover .tasks-check-dot {
+  border-color: var(--plum);
+  background: var(--lavender-soft);
 }
 
 .tasks-completed-meta {
@@ -278,11 +373,12 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
+  min-height: 44px;
+  padding: 6px 12px;
   border-radius: 9999px;
   border: 0;
   background: #e4f2dc;
-  color: #467336;
+  color: #3a642c;
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
@@ -292,7 +388,7 @@
   width: 16px;
   height: 16px;
   border-radius: 9999px;
-  background: #5b9344;
+  background: #4b7d37;
   color: #ffffff;
   display: grid;
   place-items: center;
@@ -307,15 +403,16 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  min-height: 44px;
   padding: 12px 18px;
   border-radius: 9999px;
   border: 0;
-  background: linear-gradient(90deg, #9d7ec7 0%, #7d5ea6 100%);
+  background: var(--accent-grad);
   color: #ffffff;
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 8px 20px rgba(114, 84, 152, 0.3);
+  box-shadow: var(--shadow-soft);
 }
 
 .tasks-modal-backdrop {
@@ -330,11 +427,11 @@
 
 .tasks-modal {
   width: 100%;
-  max-width: 400px;
+  max-width: 420px;
   padding: 18px;
   border-radius: 22px;
-  background: #fffaf4;
-  border: 1.5px solid #e2d4ef;
+  background: var(--paper);
+  border: 1.5px solid var(--border);
   box-shadow: 0 18px 40px rgba(48, 40, 57, 0.2);
   display: flex;
   flex-direction: column;
@@ -350,15 +447,15 @@
 .tasks-modal-head h2 {
   margin: 0;
   font-size: 18px;
-  color: #4f3a6b;
+  color: var(--ink);
 }
 
 .tasks-modal-head button {
   border: 0;
-  background: #f2e8fa;
-  color: #5e477c;
-  width: 32px;
-  height: 32px;
+  background: var(--lavender-soft);
+  color: var(--focus);
+  width: 44px;
+  height: 44px;
   border-radius: 9999px;
   display: grid;
   place-items: center;
@@ -374,18 +471,18 @@
 .tasks-field span {
   font-size: 12.5px;
   font-weight: 700;
-  color: #543e72;
+  color: var(--focus);
 }
 
 .tasks-field input,
 .tasks-field select {
-  height: 42px;
+  min-height: 44px;
   padding: 0 12px;
   border-radius: 12px;
-  border: 1.5px solid #dfd2ec;
+  border: 1.5px solid var(--border);
   background: #ffffff;
-  font-size: 14px;
-  color: #302839;
+  font-size: 16px;
+  color: var(--text);
 }
 
 .tasks-modal-row {

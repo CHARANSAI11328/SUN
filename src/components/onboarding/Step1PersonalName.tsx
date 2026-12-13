@@ -12,12 +12,16 @@ interface Step1PersonalNameProps {
   initialFullName: string;
   initialPreferredName: string;
   initialLanguage: "en" | "te";
+  backHref?: string;
+  backLabel?: string;
 }
 
 export function Step1PersonalName({
   initialFullName,
   initialPreferredName,
   initialLanguage,
+  backHref = "/",
+  backLabel = "Back",
 }: Step1PersonalNameProps) {
   const router = useRouter();
   const [fullName, setFullName] = useState(initialFullName);
@@ -82,9 +86,10 @@ export function Step1PersonalName({
       <div className="ob1-container">
         <header className="ob1-header">
           <Link
-            href="/"
+            href={backHref}
             className="ob1-back"
-            aria-label="Back to SunLetter welcome"
+            aria-label={backLabel}
+            title={backLabel}
           >
             <ArrowLeft size={20} strokeWidth={2} />
           </Link>

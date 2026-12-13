@@ -1,5 +1,6 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { chromium } = require("@playwright/test");
 const MAIN = "http://127.0.0.1:3005";
@@ -15,7 +16,10 @@ const sizes = [
   [1440, 900],
   [1920, 1080],
 ];
-const screenshots = "docs/phase-04/screenshots";
+const artifactDir =
+  process.env.TIMETABLE_ARTIFACT_DIR ||
+  path.join(os.tmpdir(), "sunletter-timetable-artifacts");
+const screenshots = path.join(artifactDir, "screenshots");
 fs.mkdirSync(screenshots, { recursive: true });
 function sessionCookie() {
   const user = {
@@ -79,13 +83,31 @@ async function addClass(page, name, start, end, duplicate = false) {
   await dialog.getByRole("button", { name: "Apply to draft" }).click();
   await dialog.waitFor({ state: "hidden" });
 }
+async function launchBrowser() {
+  if (process.env.CHROME_PATH) {
+    return chromium.launch({
+      executablePath: process.env.CHROME_PATH,
+      headless: true,
+      args: ["--no-sandbox"],
+    });
+  }
+  const attempts = [
+    { headless: true, args: ["--no-sandbox"] },
+    { channel: "chrome", headless: true, args: ["--no-sandbox"] },
+    { channel: "msedge", headless: true, args: ["--no-sandbox"] },
+  ];
+  for (const opts of attempts) {
+    try {
+      return await chromium.launch(opts);
+    } catch {
+      // try next portable browser target
+    }
+  }
+  return chromium.launch({ headless: true, args: ["--no-sandbox"] });
+}
+
 (async () => {
-  const browser = await chromium.launch({
-    executablePath:
-      process.env.CHROME_PATH ||
-      "C:/Users/hplap/AppData/Local/ms-playwright/chromium-1248/chrome-win64/chrome.exe",
-    headless: true,
-  });
+  const browser = await launchBrowser();
   const errors = [];
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -252,14 +274,25 @@ async function addClass(page, name, start, end, duplicate = false) {
           await page
             .getByRole("heading", { name: "Computer Science Lab" })
             .waitFor();
+          await page.getByRole("link", { name: "Upload Timetable" }).waitFor();
+          assert.equal(
+            await page.getByRole("link", { name: "Upload Notes" }).count(),
+            0,
+          );
+          if (width < 850) {
+            assert.equal(await page.locator(".tt-mobile-nav a").count(), 5);
+          }
         }
         await overflow(page, `fixture-${screen}-${width}`);
         checks++;
         if ([390, 1440].includes(width))
           await shot(page, `fixture-${screen || "daily"}`, width);
         if (!screen) {
-          await page
-            .getByRole("button", { name: "Weekly", exact: true })
+          const viewGroup = page.getByRole("group", {
+            name: "Timetable view",
+          });
+          await viewGroup
+            .getByRole("button", { name: "Week", exact: true })
             .click();
           await page
             .getByRole("region", { name: /Weekly timetable/ })
@@ -271,8 +304,8 @@ async function addClass(page, name, start, end, duplicate = false) {
           await page.getByRole("button", { name: "List", exact: true }).click();
           await overflow(page, `weekly-list-${width}`);
           checks++;
-          await page
-            .getByRole("button", { name: "Daily", exact: true })
+          await viewGroup
+            .getByRole("button", { name: "Today", exact: true })
             .click();
           await page
             .getByRole("button")
@@ -334,7 +367,7 @@ async function addClass(page, name, start, end, duplicate = false) {
       "PASS holiday, rejected version writes, reduced motion and zero browser exceptions",
     );
     fs.writeFileSync(
-      "docs/phase-04/browser-results.json",
+      path.join(artifactDir, "browser-results.json"),
       JSON.stringify(
         {
           viewports: sizes,
@@ -347,7 +380,12 @@ async function addClass(page, name, start, end, duplicate = false) {
       ),
     );
   } catch (error) {
-    await page.screenshot({path: "docs/phase-04/last-failure.png",fullPage:true}).catch(()=>{});
+    await page
+      .screenshot({
+        path: path.join(artifactDir, "last-failure.png"),
+        fullPage: true,
+      })
+      .catch(() => {});
     console.error("FAILED URL", page.url(), await page.locator("body").innerText().catch(()=>""));
     throw error;
   } finally {

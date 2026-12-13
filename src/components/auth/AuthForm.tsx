@@ -104,8 +104,8 @@ export function AuthForm({
               <Link href="/forgot-password">Forgot password?</Link>
             </div>
             <p className="field-hint">
-              Unchecked uses browser-session cookies. Browser session
-              restoration may retain them. Sign out on shared devices.
+              Keep this checked to stay signed in on your personal device. Leave
+              it unchecked and sign out when using a shared device.
             </p>
           </>
         )}

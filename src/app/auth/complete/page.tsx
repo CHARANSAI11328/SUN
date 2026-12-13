@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser } from "../../../lib/auth/server";
-import { futureDestination } from "../../../lib/auth/config";
 import { logout } from "../../../lib/auth/actions";
 import { AuthLayout } from "../../../components/auth/AuthLayout";
 import { Button } from "../../../components/Button";
@@ -32,16 +32,21 @@ export default async function Complete({
           needs attention if this continues.
         </p>
       ) : (
-        <p>
-          {profile.onboarding_completed
-            ? "Your account is ready. Dashboard development is a future phase."
-            : "Onboarding is the next development phase."}
-          <span className="field-hint">
-            {" "}
-            Future destination:{" "}
-            {futureDestination()}
-          </span>
-        </p>
+        <div className="auth-form">
+          <p>
+            {profile.onboarding_completed
+              ? "Your SunLetter space is ready. Continue to your dashboard whenever you’re ready."
+              : "Finish a quick personalized setup so your dashboard, timetable, and reminders feel just right."}
+          </p>
+          <Link
+            href={profile.onboarding_completed ? "/dashboard" : "/onboarding"}
+            className="button"
+          >
+            {profile.onboarding_completed
+              ? "Go to Dashboard"
+              : "Continue Setup"}
+          </Link>
+        </div>
       )}
       {params.error && (
         <p role="alert">Sign-out could not be completed. Please try again.</p>

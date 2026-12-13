@@ -330,27 +330,33 @@ export function WeeklyTimetable({
             ))}
             {days.map((d) =>
               d.entries.length ? (
-                d.entries.map((e) => (
-                  <button
-                    key={`${d.value}-${e.id}`}
-                    className={`tt-week-cell tt-tone-${e.subject.color}`}
-                    style={{
-                      gridColumn: d.value + 1,
-                      gridRow: `${boundaries.indexOf(e.startTime) + 2} / ${boundaries.indexOf(e.endTime) + 2}`,
-                    }}
-                    onClick={() => onSelect(e)}
-                  >
-                    <strong>{e.subject.name}</strong>
-                    <span>
-                      {e.startTime}–{e.endTime}
-                    </span>
-                    <small>{sessionLabels[e.sessionType]}</small>
-                    {e.room && <small>{e.room}</small>}
-                    {e.status && e.status !== "scheduled" && (
-                      <small>{e.status}</small>
-                    )}
-                  </button>
-                ))
+                d.entries.map((e) => {
+                  const startIdx = boundaries.indexOf(e.startTime);
+                  const endIdx = boundaries.indexOf(e.endTime);
+                  const rowStart = startIdx >= 0 ? startIdx + 2 : 2;
+                  const rowEnd = endIdx > startIdx ? endIdx + 2 : rowStart + 1;
+                  return (
+                    <button
+                      key={`${d.value}-${e.id}`}
+                      className={`tt-week-cell tt-tone-${e.subject.color}`}
+                      style={{
+                        gridColumn: d.value + 1,
+                        gridRow: `${rowStart} / ${rowEnd}`,
+                      }}
+                      onClick={() => onSelect(e)}
+                    >
+                      <strong>{e.subject.name}</strong>
+                      <span>
+                        {e.startTime}–{e.endTime}
+                      </span>
+                      <small>{sessionLabels[e.sessionType]}</small>
+                      {e.room && <small>{e.room}</small>}
+                      {e.status && e.status !== "scheduled" && (
+                        <small>{e.status}</small>
+                      )}
+                    </button>
+                  );
+                })
               ) : (
                 <div
                   key={d.value}
@@ -712,7 +718,7 @@ export function TimetableScreen() {
         </Link>
         <Link href="/timetable/upload" className="tt-quick-tile">
           <UploadCloud size={20} strokeWidth={1.8} />
-          <span>Upload Notes</span>
+          <span>Upload Timetable</span>
         </Link>
         <Link href="/sun-ai" className="tt-quick-tile is-sun">
           <Sun size={20} strokeWidth={1.8} />
@@ -764,16 +770,7 @@ function TodayStripCard({
   onSelect: (entry: TimetableEntry) => void;
 }) {
   const dayClasses = scheduleForDate(entries, exceptions, date);
-  const currentMins = now
-    ? minutes(
-        new Intl.DateTimeFormat("en-GB", {
-          timeZone: timezone || "UTC",
-          hour: "2-digit",
-          minute: "2-digit",
-          hour12: false,
-        }).format(now),
-      )
-    : -1;
+  const currentMins = now ? currentMinutes(now, timezone || "UTC") : -1;
   const nextId =
     dayClasses.find(
       (c) =>

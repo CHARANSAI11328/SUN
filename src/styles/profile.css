@@ -15,13 +15,13 @@
   font-family: Georgia, serif;
   font-style: italic;
   font-size: clamp(23px, 6vw, 27px);
-  color: #4f3a6b;
+  color: var(--ink);
 }
 
 .prof-hero-row p {
   margin: 2px 0 0;
   font-size: 13px;
-  color: #655973;
+  color: var(--muted);
 }
 
 .prof-hero-art {
@@ -29,7 +29,7 @@
   height: 68px;
   border-radius: 16px;
   overflow: hidden;
-  border: 1px solid #e4d6f0;
+  border: 1px solid var(--border);
   flex: none;
 }
 
@@ -62,27 +62,27 @@
   width: 82px;
   height: 82px;
   border-radius: 9999px;
-  border: 3px solid #f2e8fa;
-  box-shadow: 0 6px 16px rgba(101, 75, 128, 0.14);
+  border: 3px solid var(--lavender-soft);
+  box-shadow: var(--shadow-soft);
   object-fit: cover;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, #efe4f8 0%, #fceef3 100%);
-  color: #5b4378;
+  background: var(--tonight-bg);
+  color: var(--focus);
   font-size: 28px;
   font-weight: 800;
 }
 
 .prof-avatar-edit {
   position: absolute;
-  right: -2px;
-  bottom: -2px;
-  width: 28px;
-  height: 28px;
+  right: -6px;
+  bottom: -6px;
+  width: 44px;
+  height: 44px;
   border-radius: 9999px;
-  border: 1.5px solid #e2d4ef;
+  border: 1.5px solid var(--border);
   background: #ffffff;
-  color: #6b528c;
+  color: var(--focus);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -106,19 +106,20 @@
   margin: 0;
   font-size: 20px;
   font-weight: 800;
-  color: #3f2e56;
+  color: var(--ink);
 }
 
 .prof-edit-pill {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 6px 12px;
+  min-height: 44px;
+  padding: 6px 14px;
   border-radius: 9999px;
   border: 0;
-  background: linear-gradient(90deg, #9d7ec7 0%, #7d5ea6 100%);
+  background: var(--accent-grad);
   color: #ffffff;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -127,7 +128,7 @@
   margin: 2px 0 6px;
   font-size: 13.5px;
   font-weight: 700;
-  color: #5b4578;
+  color: var(--focus);
 }
 
 .prof-meta-line {
@@ -136,14 +137,14 @@
   align-items: center;
   gap: 6px;
   font-size: 12.5px;
-  color: #655973;
+  color: var(--muted);
 }
 
 .prof-motto {
   padding: 7px 12px;
   border-radius: 9999px;
-  background: #f5effa;
-  color: #5b4578;
+  background: var(--lavender-soft);
+  color: var(--focus);
   font-size: 12px;
   font-weight: 600;
   text-align: center;
@@ -164,8 +165,8 @@
 .prof-stat-box {
   padding: 12px 8px;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.94);
-  border: 1.5px solid #e5d9f0;
+  background: var(--surface-strong);
+  border: 1.5px solid var(--border-soft);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -174,19 +175,23 @@
 }
 
 .prof-stat-box svg {
-  color: #8b68b8;
+  color: var(--plum);
 }
 
 .prof-stat-box strong {
   font-size: 16px;
   font-weight: 800;
-  color: #3f2e56;
+  color: var(--ink);
 }
 
 .prof-stat-box span {
   font-size: 11px;
-  color: #655973;
+  color: var(--muted);
   font-weight: 600;
+}
+
+.prof-ach-badge {
+  cursor: default;
 }
 
 .prof-badges-row {
@@ -212,23 +217,23 @@
   width: 46px;
   height: 46px;
   border-radius: 14px;
-  background: #f4ecf9;
-  border: 1.5px solid #e1d2ef;
-  color: #8364aa;
+  background: var(--lavender-soft);
+  border: 1.5px solid var(--border);
+  color: var(--plum);
   display: grid;
   place-items: center;
 }
 
 .prof-badge-item.is-unlocked .prof-badge-hex {
-  background: linear-gradient(135deg, #fdf1d8 0%, #f5eaf9 100%);
-  border-color: #d6b6ea;
+  background: var(--tonight-bg);
+  border-color: var(--lavender);
 }
 
 .prof-badge-item span {
   font-size: 10.5px;
   font-weight: 700;
   line-height: 1.2;
-  color: #4f3a6b;
+  color: var(--ink);
 }
 
 .prof-menu-card {
@@ -240,8 +245,9 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 13px 0;
-  border-bottom: 1px solid #f1e9f7;
+  min-height: 54px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-soft);
   text-decoration: none;
   color: inherit;
   background: transparent;
@@ -253,16 +259,24 @@
   cursor: pointer;
 }
 
+.prof-menu-row:disabled {
+  cursor: default;
+}
+
 .prof-menu-row:last-child {
   border-bottom: 0;
 }
 
+.prof-theme-row {
+  cursor: default;
+}
+
 .prof-menu-icon {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
-  background: #f5effa;
-  color: #7d5ea6;
+  background: var(--lavender-soft);
+  color: var(--plum);
   display: grid;
   place-items: center;
   flex: none;
@@ -277,32 +291,94 @@
   display: block;
   font-size: 14px;
   font-weight: 700;
-  color: #3f2e56;
+  color: var(--ink);
 }
 
 .prof-menu-copy span {
   display: block;
   font-size: 12px;
-  color: #655973;
+  color: var(--muted);
+}
+
+.prof-chevron {
+  color: var(--muted);
+  flex: none;
 }
 
 .prof-theme-dots {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
 }
 
 .prof-dot {
-  width: 18px;
-  height: 18px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   border-radius: 9999px;
-  border: 2px solid #ffffff;
-  box-shadow: 0 0 0 1px #d7c7e7;
+  display: grid;
+  place-items: center;
   cursor: pointer;
 }
 
-.prof-dot.is-active {
-  box-shadow: 0 0 0 2px #8364aa;
+.prof-dot-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px var(--border);
+  display: block;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.prof-dot.is-active .prof-dot-swatch {
+  box-shadow: 0 0 0 2.5px var(--plum);
+  transform: scale(1.1);
+}
+
+.prof-installed-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 9999px;
+  background: var(--sage-soft);
+  color: #3a642c;
+  font-size: 12px;
+  font-weight: 700;
+  flex: none;
+}
+
+.prof-modal-photo-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.prof-photo-action-btn,
+.prof-photo-remove-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.prof-photo-action-btn {
+  border: 1px solid var(--border);
+  background: var(--lavender-soft);
+  color: var(--focus);
+}
+
+.prof-photo-remove-btn {
+  border: 1px solid #ecc6c4;
+  background: #fbe9e8;
+  color: #8c2929;
 }
 
 .prof-logout-card {
@@ -316,6 +392,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-height: 44px;
   border: 0;
   background: transparent;
   color: #b4425c;
@@ -326,5 +403,5 @@
 
 .prof-version {
   font-size: 12px;
-  color: #7d6f8c;
+  color: var(--muted);
 }

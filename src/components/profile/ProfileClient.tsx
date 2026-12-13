@@ -1,5 +1,11 @@
 "use client";
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -10,22 +16,23 @@ import {
   Bell,
   BookOpen,
   CalendarDays,
+  Check,
   CheckSquare,
   ChevronRight,
+  Download,
   Flame,
   FolderOpen,
   GraduationCap,
   Headphones,
   Home,
   LogOut,
-  MoreHorizontal,
   Palette,
   Pencil,
-  Settings,
   SlidersHorizontal,
   Sparkles,
   Star,
   Target,
+  Trash2,
   User,
   X,
 } from "lucide-react";
@@ -57,17 +64,107 @@ export interface ProfileClientProps {
   };
 }
 
+type ThemeName = "lavender" | "blush" | "sky" | "cream";
+
+const VALID_THEMES: ThemeName[] = ["lavender", "blush", "sky", "cream"];
+
+function isThemeName(value: string | null | undefined): value is ThemeName {
+  return Boolean(value && VALID_THEMES.includes(value as ThemeName));
+}
+
 export function ProfileClient({ profile, stats }: ProfileClientProps) {
   const router = useRouter();
   const [data, setData] = useState(profile);
   const [avatarSrc, setAvatarSrc] = useState<string | null>(profile.avatarUrl);
-  const [themeDot, setThemeDot] = useState<"lavender" | "blush" | "sky" | "cream">(
-    "lavender",
-  );
+  const [themeDot, setThemeDot] = useState<ThemeName>("lavender");
   const [editOpen, setEditOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [removingAvatar, setRemovingAvatar] = useState(false);
   const [notice, setNotice] = useState("");
+  const [modalError, setModalError] = useState("");
+  const [pwaState, setPwaState] = useState<{
+    canInstall: boolean;
+    isInstalled: boolean;
+    isIOS: boolean;
+  }>({ canInstall: false, isInstalled: false, isIOS: false });
   const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("sunletter-theme");
+      const current = document.documentElement.dataset.theme;
+      const resolved = isThemeName(saved)
+        ? saved
+        : isThemeName(current)
+          ? current
+          : "lavender";
+      document.documentElement.setAttribute("data-theme", resolved);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setThemeDot(resolved);
+    } catch {
+      // ignore storage access issues
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!editOpen) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" && !saving && !removingAvatar) {
+        setEditOpen(false);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [editOpen, saving, removingAvatar]);
+
+  useEffect(() => {
+    const standalone =
+      typeof window !== "undefined" &&
+      (window.matchMedia?.("(display-mode: standalone)").matches ||
+        (navigator as Navigator & { standalone?: boolean }).standalone ===
+          true);
+    if (standalone) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setPwaState((prev) => ({ ...prev, isInstalled: true }));
+    }
+
+    function onPwaState(event: Event) {
+      const detail = (
+        event as CustomEvent<{
+          canInstall?: boolean;
+          isInstalled?: boolean;
+          isIOS?: boolean;
+        }>
+      ).detail;
+      if (!detail) return;
+      setPwaState({
+        canInstall: Boolean(detail.canInstall),
+        isInstalled: Boolean(detail.isInstalled),
+        isIOS: Boolean(detail.isIOS),
+      });
+    }
+
+    window.addEventListener("sunletter:pwa-state", onPwaState);
+    window.dispatchEvent(new CustomEvent("sunletter:pwa-query"));
+    return () => {
+      window.removeEventListener("sunletter:pwa-state", onPwaState);
+    };
+  }, []);
+
+  function handleSelectTheme(name: ThemeName) {
+    setThemeDot(name);
+    document.documentElement.setAttribute("data-theme", name);
+    try {
+      localStorage.setItem("sunletter-theme", name);
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  function openEditModal() {
+    setModalError("");
+    setEditOpen(true);
+  }
 
   const displayName =
     data.preferredName.trim() ||
@@ -83,20 +180,49 @@ export function ProfileClient({ profile, stats }: ProfileClientProps) {
     const form = new FormData();
     form.append("file", file);
     setNotice("Uploading photo…");
+    setModalError("");
     try {
       const res = await fetch("/api/onboarding/avatar", {
         method: "POST",
         body: form,
       });
       if (!res.ok) {
-        setNotice("Could not upload photo. Try a JPG, PNG, or WEBP under 5 MB.");
+        const msg =
+          "Could not upload photo. Try a JPG, PNG, or WEBP under 5 MB.";
+        setNotice(msg);
+        if (editOpen) setModalError(msg);
         return;
       }
       setAvatarSrc(`/api/onboarding/avatar?t=${Date.now()}`);
       setNotice("Profile photo updated.");
       router.refresh();
     } catch {
-      setNotice("Network error while uploading photo.");
+      const msg = "Network error while uploading photo.";
+      setNotice(msg);
+      if (editOpen) setModalError(msg);
+    }
+  }
+
+  async function handleRemoveAvatar() {
+    if (removingAvatar) return;
+    setRemovingAvatar(true);
+    setModalError("");
+    try {
+      const res = await fetch("/api/onboarding/avatar", {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        setModalError("Could not remove profile photo.");
+        setRemovingAvatar(false);
+        return;
+      }
+      setAvatarSrc(null);
+      setNotice("Profile photo removed.");
+      setRemovingAvatar(false);
+      router.refresh();
+    } catch {
+      setModalError("Network error while removing profile photo.");
+      setRemovingAvatar(false);
     }
   }
 
@@ -104,6 +230,7 @@ export function ProfileClient({ profile, stats }: ProfileClientProps) {
     event.preventDefault();
     if (saving) return;
     setSaving(true);
+    setModalError("");
     setNotice("");
     const res = await saveProfileDetailsAction({
       fullName: data.fullName,
@@ -118,12 +245,17 @@ export function ProfileClient({ profile, stats }: ProfileClientProps) {
     });
     setSaving(false);
     if (!res.ok) {
-      setNotice(res.error || "Could not update profile.");
+      setModalError(res.error || "Could not update profile.");
       return;
     }
     setEditOpen(false);
     setNotice("Profile updated.");
     router.refresh();
+  }
+
+  function handleInstallClick() {
+    if (pwaState.isInstalled) return;
+    window.dispatchEvent(new CustomEvent("sunletter:install-prompt"));
   }
 
   const courseLine = [data.semester, data.degree, data.department]
@@ -158,6 +290,8 @@ export function ProfileClient({ profile, stats }: ProfileClientProps) {
     },
   ];
 
+  const unlockedCount = achievements.filter((a) => a.unlocked).length;
+
   return (
     <main id="main" className="dash-shell prof-shell">
       <div className="dash-container">
@@ -178,18 +312,18 @@ export function ProfileClient({ profile, stats }: ProfileClientProps) {
           </div>
           <div className="tt-head-actions">
             <Link
-              href="/onboarding/notifications"
+              href="/onboarding/notifications?from=profile"
               className="dash-circle-btn"
               aria-label="Notification settings"
             >
-              <Settings size={18} strokeWidth={1.9} />
+              <Bell size={18} strokeWidth={1.9} />
             </Link>
             <Link
               href="/timetable"
               className="dash-circle-btn"
-              aria-label="Timetable"
+              aria-label="My Timetable"
             >
-              <MoreHorizontal size={18} strokeWidth={1.9} />
+              <CalendarDays size={18} strokeWidth={1.9} />
             </Link>
           </div>
         </header>
@@ -254,7 +388,7 @@ export function ProfileClient({ profile, stats }: ProfileClientProps) {
                 <button
                   type="button"
                   className="prof-edit-pill"
-                  onClick={() => setEditOpen(true)}
+                  onClick={openEditModal}
                 >
                   <Pencil size={12} aria-hidden="true" />
                   <span>Edit Profile</span>
@@ -322,9 +456,9 @@ export function ProfileClient({ profile, stats }: ProfileClientProps) {
               <Award size={18} aria-hidden="true" />
               <span>My Achievements</span>
             </h2>
-            <Link href="/tasks" className="tt-pill-link">
-              View All →
-            </Link>
+            <span className="tt-pill-link prof-ach-badge">
+              {unlockedCount} / 5 unlocked
+            </span>
           </div>
           <div className="prof-badges-row">
             {achievements.map(({ label, icon: Icon, unlocked }) => (
@@ -350,7 +484,7 @@ export function ProfileClient({ profile, stats }: ProfileClientProps) {
           <button
             type="button"
             className="prof-menu-row"
-            onClick={() => setEditOpen(true)}
+            onClick={openEditModal}
           >
             <span className="prof-menu-icon" aria-hidden="true">
               <GraduationCap size={18} />
@@ -359,10 +493,10 @@ export function ProfileClient({ profile, stats }: ProfileClientProps) {
               <strong>Academic Details</strong>
               <span>College, degree, department &amp; semester</span>
             </div>
-            <ChevronRight size={18} color="#8a7a9e" aria-hidden="true" />
+            <ChevronRight size={18} className="prof-chevron" aria-hidden="true" />
           </button>
 
-          <Link href="/onboarding" className="prof-menu-row">
+          <Link href="/onboarding?from=profile" className="prof-menu-row">
             <span className="prof-menu-icon" aria-hidden="true">
               <SlidersHorizontal size={18} />
             </span>
@@ -370,10 +504,13 @@ export function ProfileClient({ profile, stats }: ProfileClientProps) {
               <strong>Personalization &amp; Name</strong>
               <span>Update your preferred name &amp; greeting</span>
             </div>
-            <ChevronRight size={18} color="#8a7a9e" aria-hidden="true" />
+            <ChevronRight size={18} className="prof-chevron" aria-hidden="true" />
           </Link>
 
-          <Link href="/onboarding/notifications" className="prof-menu-row">
+          <Link
+            href="/onboarding/notifications?from=profile"
+            className="prof-menu-row"
+          >
             <span className="prof-menu-icon" aria-hidden="true">
               <Bell size={18} />
             </span>
@@ -381,7 +518,7 @@ export function ProfileClient({ profile, stats }: ProfileClientProps) {
               <strong>Notifications &amp; Reminders</strong>
               <span>Morning, class, study, SunLetters &amp; bedtime</span>
             </div>
-            <ChevronRight size={18} color="#8a7a9e" aria-hidden="true" />
+            <ChevronRight size={18} className="prof-chevron" aria-hidden="true" />
           </Link>
 
           <Link href="/sun-ai" className="prof-menu-row">
@@ -392,10 +529,10 @@ export function ProfileClient({ profile, stats }: ProfileClientProps) {
               <strong>My Materials &amp; SUN AI</strong>
               <span>Uploaded notes, summaries &amp; voice study</span>
             </div>
-            <ChevronRight size={18} color="#8a7a9e" aria-hidden="true" />
+            <ChevronRight size={18} className="prof-chevron" aria-hidden="true" />
           </Link>
 
-          <div className="prof-menu-row" style={{ cursor: "default" }}>
+          <div className="prof-menu-row prof-theme-row">
             <span className="prof-menu-icon" aria-hidden="true">
               <Palette size={18} />
             </span>
@@ -403,7 +540,11 @@ export function ProfileClient({ profile, stats }: ProfileClientProps) {
               <strong>App Theme</strong>
               <span>Soft pastel palette</span>
             </div>
-            <div className="prof-theme-dots" aria-label="Theme accent">
+            <div
+              className="prof-theme-dots"
+              role="group"
+              aria-label="Theme accent"
+            >
               {(
                 [
                   ["lavender", "#9d7ec7"],
@@ -416,15 +557,53 @@ export function ProfileClient({ profile, stats }: ProfileClientProps) {
                   key={name}
                   type="button"
                   aria-label={`${name} theme`}
+                  aria-pressed={themeDot === name}
                   className={
                     themeDot === name ? "prof-dot is-active" : "prof-dot"
                   }
-                  style={{ background: color }}
-                  onClick={() => setThemeDot(name)}
-                />
+                  onClick={() => handleSelectTheme(name)}
+                >
+                  <span
+                    className="prof-dot-swatch"
+                    style={{ background: color }}
+                    aria-hidden="true"
+                  />
+                </button>
               ))}
             </div>
           </div>
+
+          <button
+            type="button"
+            className="prof-menu-row"
+            onClick={handleInstallClick}
+            disabled={pwaState.isInstalled}
+          >
+            <span className="prof-menu-icon" aria-hidden="true">
+              {pwaState.isInstalled ? (
+                <Check size={18} />
+              ) : (
+                <Download size={18} />
+              )}
+            </span>
+            <div className="prof-menu-copy">
+              <strong>Install SunLetter App</strong>
+              <span>
+                {pwaState.isInstalled
+                  ? "Installed on this device"
+                  : pwaState.canInstall
+                    ? "Install for fast home-screen & offline access"
+                    : pwaState.isIOS
+                      ? "Tap Share → Add to Home Screen in Safari"
+                      : "Add to your home screen or desktop"}
+              </span>
+            </div>
+            {pwaState.isInstalled ? (
+              <span className="prof-installed-badge">Installed</span>
+            ) : (
+              <span className="tt-pill-link">Install</span>
+            )}
+          </button>
         </section>
 
         {/* Sign Out */}
@@ -446,6 +625,11 @@ export function ProfileClient({ profile, stats }: ProfileClientProps) {
           role="dialog"
           aria-modal="true"
           aria-label="Edit Profile"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !saving && !removingAvatar) {
+              setEditOpen(false);
+            }
+          }}
         >
           <form className="tasks-modal" onSubmit={handleSaveEdit}>
             <div className="tasks-modal-head">
@@ -454,9 +638,32 @@ export function ProfileClient({ profile, stats }: ProfileClientProps) {
                 type="button"
                 onClick={() => setEditOpen(false)}
                 aria-label="Close"
+                disabled={saving || removingAvatar}
               >
                 <X size={18} />
               </button>
+            </div>
+            <div className="prof-modal-photo-row">
+              <button
+                type="button"
+                className="prof-photo-action-btn"
+                onClick={() => fileRef.current?.click()}
+                disabled={saving || removingAvatar}
+              >
+                <Pencil size={14} aria-hidden="true" />
+                <span>{avatarSrc ? "Change photo" : "Upload photo"}</span>
+              </button>
+              {avatarSrc ? (
+                <button
+                  type="button"
+                  className="prof-photo-remove-btn"
+                  onClick={handleRemoveAvatar}
+                  disabled={saving || removingAvatar}
+                >
+                  <Trash2 size={14} aria-hidden="true" />
+                  <span>{removingAvatar ? "Removing…" : "Remove photo"}</span>
+                </button>
+              ) : null}
             </div>
             <label className="tasks-field">
               <span>Full Name</span>
@@ -515,6 +722,17 @@ export function ProfileClient({ profile, stats }: ProfileClientProps) {
             </div>
             <div className="tasks-modal-row">
               <label className="tasks-field">
+                <span>Academic Year</span>
+                <input
+                  type="text"
+                  value={data.academicYear}
+                  onChange={(e) =>
+                    setData((p) => ({ ...p, academicYear: e.target.value }))
+                  }
+                  placeholder="e.g. 3rd Year"
+                />
+              </label>
+              <label className="tasks-field">
                 <span>Semester</span>
                 <input
                   type="text"
@@ -525,6 +743,8 @@ export function ProfileClient({ profile, stats }: ProfileClientProps) {
                   placeholder="e.g. III-II"
                 />
               </label>
+            </div>
+            <div className="tasks-modal-row">
               <label className="tasks-field">
                 <span>Section / Roll</span>
                 <input
@@ -535,11 +755,32 @@ export function ProfileClient({ profile, stats }: ProfileClientProps) {
                   }
                 />
               </label>
+              <label className="tasks-field">
+                <span>Preferred Language</span>
+                <select
+                  value={data.preferredLanguage}
+                  onChange={(e) =>
+                    setData((p) => ({
+                      ...p,
+                      preferredLanguage:
+                        e.target.value === "te" ? "te" : "en",
+                    }))
+                  }
+                >
+                  <option value="en">English</option>
+                  <option value="te">Telugu</option>
+                </select>
+              </label>
             </div>
+            {modalError ? (
+              <p className="ob1-error" role="alert">
+                {modalError}
+              </p>
+            ) : null}
             <button
               type="submit"
               className="ob1-continue"
-              disabled={saving}
+              disabled={saving || removingAvatar}
               aria-busy={saving}
             >
               {saving ? "Saving…" : "Save Changes"}

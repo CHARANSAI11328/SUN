@@ -4,6 +4,116 @@ import {
   timetableApiOk,
 } from "../../../../lib/timetable/apiAuth";
 
+type StudyMode =
+  | "learn"
+  | "summary"
+  | "revise"
+  | "flashcards"
+  | "doubt"
+  | "explain";
+
+interface HistoryTurnInput {
+  id?: unknown;
+  role?: unknown;
+  text?: unknown;
+}
+
+interface GeminiContent {
+  role: "user" | "model";
+  parts: Array<{ text: string }>;
+}
+
+const VALID_MODES = new Set<StudyMode>([
+  "learn",
+  "summary",
+  "revise",
+  "flashcards",
+  "doubt",
+  "explain",
+]);
+
+function normalizeMode(raw: unknown): StudyMode {
+  const val = String(raw ?? "").trim().toLowerCase();
+  if (val === "summarize") return "summary";
+  return VALID_MODES.has(val as StudyMode) ? (val as StudyMode) : "doubt";
+}
+
+function modeGuidance(mode: StudyMode): string {
+  switch (mode) {
+    case "learn":
+      return "Explain the core concepts step by step with clear structure and intuitive analogies.";
+    case "summary":
+      return "Provide a concise, easy-to-scan summary with key takeaways.";
+    case "revise":
+      return "Create a focused quick-revision recap highlighting key definitions, formulas, and must-remember points.";
+    case "flashcards":
+      return "Generate 5 clear Q&A study flashcards formatted cleanly so the student can self-test.";
+    case "explain":
+      return "Break down the idea in simple everyday language with practical examples.";
+    case "doubt":
+    default:
+      return "Answer the student's question directly, warmly, and clearly.";
+  }
+}
+
+function buildGeminiContents(
+  rawHistory: unknown,
+  currentUserMessage: string,
+): GeminiContent[] {
+  const turns: GeminiContent[] = [];
+
+  if (Array.isArray(rawHistory)) {
+    const recent = rawHistory.slice(-8) as HistoryTurnInput[];
+    for (const item of recent) {
+      if (!item || typeof item !== "object") continue;
+      if (item.id === "welcome") continue;
+      const text = String(item.text ?? "").trim().slice(0, 1500);
+      if (!text) continue;
+      const roleRaw = String(item.role ?? "").trim().toLowerCase();
+      if (roleRaw !== "user" && roleRaw !== "ai" && roleRaw !== "model") {
+        continue;
+      }
+      const role: "user" | "model" = roleRaw === "user" ? "user" : "model";
+      turns.push({ role, parts: [{ text }] });
+    }
+  }
+
+  // Drop leading model turns so conversation always starts with a user turn.
+  while (turns.length > 0 && turns[0].role === "model") {
+    turns.shift();
+  }
+
+  // Append current user turn.
+  turns.push({ role: "user", parts: [{ text: currentUserMessage }] });
+
+  // Merge consecutive same-role turns to guarantee strict user/model alternation.
+  const normalized: GeminiContent[] = [];
+  for (const turn of turns) {
+    const prev = normalized[normalized.length - 1];
+    if (prev && prev.role === turn.role) {
+      prev.parts[0].text = `${prev.parts[0].text}\n\n${turn.parts[0].text}`;
+    } else {
+      normalized.push({
+        role: turn.role,
+        parts: [{ text: turn.parts[0].text }],
+      });
+    }
+  }
+
+  return normalized;
+}
+
+function getModelCandidates(): string[] {
+  const primary = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
+  const candidates = [
+    primary,
+    "gemini-3.5-flash-lite",
+    "gemini-3.8-flash",
+    "gemini-flash-latest",
+  ];
+  return Array.from(new Set(candidates.filter(Boolean)));
+}
+
 export async function POST(request: Request) {
   const auth = await requireTimetableApiUser();
   if (!auth) {
@@ -11,10 +121,11 @@ export async function POST(request: Request) {
   }
 
   let body: {
-    message?: string;
-    subject?: string;
-    mode?: "doubt" | "summary" | "explain";
-    materialText?: string;
+    message?: unknown;
+    subject?: unknown;
+    mode?: unknown;
+    materialText?: unknown;
+    history?: unknown;
   };
   try {
     body = (await request.json()) as typeof body;
@@ -24,8 +135,8 @@ export async function POST(request: Request) {
 
   const message = String(body.message ?? "").trim().slice(0, 1500);
   const subject = String(body.subject ?? "").trim().slice(0, 120);
-  const mode = body.mode ?? "doubt";
-  const materialText = String(body.materialText ?? "").trim().slice(0, 6000);
+  const mode = normalizeMode(body.mode);
+  const materialText = String(body.materialText ?? "").trim().slice(0, 8000);
 
   if (!message && !materialText) {
     return timetableApiError(
@@ -35,7 +146,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     return timetableApiOk({
       configured: false,
@@ -48,63 +159,103 @@ export async function POST(request: Request) {
     "You are SUN AI, a warm, clear, student-friendly academic study companion inside SunLetter.",
     "Keep explanations concise, structured, and easy to follow or listen to during a bus commute.",
     subject ? `Current subject focus: ${subject}.` : "",
-    mode === "summary"
-      ? "Provide a concise, easy-to-scan summary with key takeaways."
-      : "",
+    modeGuidance(mode),
     materialText ? `Student study material:\n${materialText}` : "",
   ]
     .filter(Boolean)
     .join("\n");
 
-  try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: [
-            {
-              role: "user",
-              parts: [
-                {
-                  text:
-                    message ||
-                    `Please give a clear quick summary of my ${subject || "study"} material.`,
-                },
-              ],
-            },
-          ],
-        }),
-      },
-    );
+  const currentUserPrompt =
+    message ||
+    `Please give a clear quick summary of my ${subject || "study"} material.`;
+  const contents = buildGeminiContents(body.history, currentUserPrompt);
+  const models = getModelCandidates();
 
-    if (!res.ok) {
+  let lastStatus = 502;
+  let lastErrorText = "";
+
+  for (let i = 0; i < models.length; i++) {
+    const model = models[i];
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(25_000),
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents,
+          }),
+        },
+      );
+
+      if (res.status === 429) {
+        return timetableApiError(
+          429,
+          "rate-limited",
+          "SUN AI is receiving too many requests right now. Please wait a moment and try again.",
+        );
+      }
+
+      if (!res.ok) {
+        lastStatus = res.status;
+        lastErrorText = await res.text().catch(() => "");
+        const shouldFallback =
+          (res.status === 404 || res.status === 503 || res.status === 500) &&
+          i < models.length - 1;
+        if (shouldFallback) {
+          continue;
+        }
+        return timetableApiError(
+          502,
+          "unavailable",
+          "SUN AI could not reach the language model right now. Please try again.",
+        );
+      }
+
+      const json = (await res.json()) as {
+        candidates?: Array<{
+          content?: {
+            parts?: Array<{ text?: unknown; thought?: unknown }>;
+          };
+        }>;
+      };
+
+      const parts = json.candidates?.[0]?.content?.parts ?? [];
+      const reply =
+        parts
+          .filter((p) => !p.thought && typeof p.text === "string")
+          .map((p) => p.text as string)
+          .join("")
+          .trim() ||
+        "I could not generate an answer for that. Please try rephrasing your question.";
+
+      return timetableApiOk({ configured: true, model, reply });
+    } catch (err) {
+      lastStatus = 502;
+      lastErrorText = err instanceof Error ? err.message : "Network error";
+      if (i < models.length - 1) {
+        continue;
+      }
+      const isTimeout =
+        err instanceof Error &&
+        (err.name === "TimeoutError" || err.name === "AbortError");
       return timetableApiError(
         502,
         "unavailable",
-        "SUN AI could not reach the language model right now. Please try again.",
+        isTimeout
+          ? "SUN AI took too long to respond. Please try again."
+          : "Network error while contacting SUN AI.",
       );
     }
-
-    const json = (await res.json()) as {
-      candidates?: Array<{
-        content?: { parts?: Array<{ text?: string }> };
-      }>;
-    };
-    const reply =
-      json.candidates?.[0]?.content?.parts
-        ?.map((p) => p.text ?? "")
-        .join("")
-        .trim() || "I could not generate an answer for that. Please rephrase.";
-
-    return timetableApiOk({ configured: true, reply });
-  } catch {
-    return timetableApiError(
-      502,
-      "unavailable",
-      "Network error while contacting SUN AI.",
-    );
   }
+
+  void lastStatus;
+  void lastErrorText;
+  return timetableApiError(
+    502,
+    "unavailable",
+    "SUN AI could not reach the language model right now. Please try again.",
+  );
 }

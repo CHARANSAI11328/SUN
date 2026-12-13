@@ -1,39 +1,65 @@
 "use client";
 import {
+  useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ChangeEvent,
   type FormEvent,
+  type KeyboardEvent,
 } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
   ArrowLeft,
   BookOpen,
+  CalendarDays,
+  CheckCircle2,
+  CheckSquare,
   FileText,
   Headphones,
-  HelpCircle,
-  History,
+  Home,
   Layers,
   Lightbulb,
   ListChecks,
-  MoreHorizontal,
+  Mic,
+  MicOff,
   Paperclip,
   Pause,
-  PencilLine,
   Play,
+  Plus,
   RotateCcw,
   RotateCw,
   Send,
   Sparkles,
+  User,
   X,
 } from "lucide-react";
 import { Logo } from "../Logo";
+import { SunLiveClient } from "../../lib/sun-ai/live-client";
 import {
   createFocusTaskAction,
   type FocusTaskRow,
 } from "../../lib/dashboard/actions";
+
+export type SunAIInitialMode =
+  | "learn"
+  | "summary"
+  | "doubt"
+  | "revise"
+  | "flashcards"
+  | "explain";
+
+type ApiStudyMode =
+  | "learn"
+  | "summary"
+  | "revise"
+  | "flashcards"
+  | "doubt"
+  | "explain";
+
+type ModeCardId = "learn" | "summary" | "revise" | "flashcards";
 
 interface ChatMessage {
   id: string;
@@ -43,21 +69,35 @@ interface ChatMessage {
   attachment?: { name: string; sizeLabel: string };
 }
 
+interface ActiveAttachment {
+  name: string;
+  sizeLabel: string;
+  text: string;
+  truncated: boolean;
+  totalPages?: number;
+}
+
 export interface SunAIProps {
   preferredName: string;
   subjects: string[];
   todayTopics: string[];
   initialLatestTask: FocusTaskRow | null;
+  initialMode?: SunAIInitialMode;
 }
 
-const MODE_CARDS = [
-  { id: "learn", label: "Learn a\nConcept", icon: Headphones },
-  { id: "summarize", label: "Summarize\nNotes", icon: BookOpen },
-  { id: "revise", label: "Revise\nToday's Classes", icon: FileText },
-  { id: "flashcards", label: "Generate\nFlashcards", icon: Layers },
-  { id: "doubt", label: "Ask a\nDoubt", icon: HelpCircle },
-  { id: "tools", label: "More\nTools", icon: Sparkles },
-] as const;
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const MAX_MATERIAL_CHARS = 8000;
+
+const MODE_CARDS: Array<{
+  id: ModeCardId;
+  label: string;
+  icon: typeof Headphones;
+}> = [
+  { id: "learn", label: "Learn Concept", icon: Headphones },
+  { id: "summary", label: "Summarize Notes", icon: BookOpen },
+  { id: "revise", label: "Revise Today", icon: FileText },
+  { id: "flashcards", label: "Flashcards", icon: Layers },
+];
 
 const WAVE_BARS = [
   16, 26, 20, 34, 24, 38, 28, 18, 32, 40, 26, 20, 34, 28, 38, 22, 30, 18, 36,
@@ -71,21 +111,57 @@ function nowTimeLabel() {
   }).format(new Date());
 }
 
+function createWelcomeMessage(displayName: string): ChatMessage {
+  return {
+    id: "welcome",
+    role: "ai",
+    time: "Now",
+    text: `Hi ${displayName}! Pick a topic and study goal on the left, attach your PDF or text notes if you have any, or ask any question below.`,
+  };
+}
+
+function mapInitialModeToCard(mode?: SunAIInitialMode): ModeCardId {
+  if (mode === "summary") return "summary";
+  if (mode === "revise") return "revise";
+  if (mode === "flashcards") return "flashcards";
+  return "learn";
+}
+
+function sanitizeForSpeech(raw: string): string {
+  return raw
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/^\s*[-*•+]\s+/gm, "")
+    .replace(/[*_~>#]+/g, "")
+    .replace(/\p{Extended_Pictographic}/gu, "")
+    .replace(/[♡♥☀️✨📚]+/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function splitIntoSentences(cleanText: string): string[] {
+  if (!cleanText) return [];
+  const rawParts = cleanText
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return rawParts.length > 0 ? rawParts : [cleanText];
+}
+
 function SunMascotBadge() {
   return (
     <svg
-      width="74"
-      height="74"
+      width="68"
+      height="68"
       viewBox="0 0 74 74"
       fill="none"
       aria-hidden="true"
       className="ai2-mascot"
     >
-      {/* Pillow */}
       <ellipse cx="37" cy="60" rx="28" ry="8" fill="#E6D7F4" />
-      {/* Sun body */}
       <circle cx="37" cy="40" r="20" fill="url(#sunMascotGrad)" />
-      {/* Headphones band */}
       <path
         d="M16 39C16 26.8 25.4 17 37 17C48.6 17 58 26.8 58 39"
         stroke="#8E6AB8"
@@ -94,7 +170,6 @@ function SunMascotBadge() {
       />
       <rect x="11" y="33" width="8" height="15" rx="4" fill="#9F7CCA" />
       <rect x="55" y="33" width="8" height="15" rx="4" fill="#9F7CCA" />
-      {/* Happy face */}
       <path
         d="M29 38C29.8 36.2 31.8 36.2 32.6 38"
         stroke="#5A3D32"
@@ -137,123 +212,378 @@ export function SunAIClient({
   subjects,
   todayTopics,
   initialLatestTask,
+  initialMode = "learn",
 }: SunAIProps) {
   const displayName = preferredName.trim() || "there";
-  const [activeMode, setActiveMode] = useState<string>("learn");
+
+  const subjectOptions = useMemo(() => {
+    const merged = [...subjects, ...todayTopics, "General Study"]
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return Array.from(new Set(merged));
+  }, [subjects, todayTopics]);
+
+  const [activeMode, setActiveMode] = useState<ModeCardId>(() =>
+    mapInitialModeToCard(initialMode),
+  );
   const [selectedSubject, setSelectedSubject] = useState<string>(
     subjects[0] || todayTopics[0] || "General Study",
   );
+  const [customTopic, setCustomTopic] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>(() => [
-    {
-      id: "welcome",
-      role: "ai",
-      time: "Now",
-      text: `Sure, ${displayName}! ♡\nPick a study mode above, attach your notes, or ask any doubt below. You can pause audio playback anytime and ask questions by text.`,
-    },
+    createWelcomeMessage(displayName),
   ]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const [attachment, setAttachment] = useState<{
-    name: string;
-    sizeLabel: string;
-    text: string;
-  } | null>(null);
+  const [attachment, setAttachment] = useState<ActiveAttachment | null>(null);
+
   const [speaking, setSpeaking] = useState(false);
-  const [speechProgress, setSpeechProgress] = useState(0);
+  const [sentenceIndex, setSentenceIndex] = useState(0);
   const [speed, setSpeed] = useState<1 | 1.25 | 1.5>(1);
   const [showTranscript, setShowTranscript] = useState(false);
+
   const [savedTask, setSavedTask] = useState<FocusTaskRow | null>(
     initialLatestTask,
   );
-  const [notice, setNotice] = useState("");
+  const [justSavedTask, setJustSavedTask] = useState(false);
+  const [savingTask, setSavingTask] = useState(false);
+  const [notice, setNotice] = useState(() =>
+    initialMode === "summary"
+      ? "Attach a PDF/TXT file or paste notes below to summarize."
+      : "",
+  );
+  const [error, setError] = useState("");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const conversation = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const stream = conversation.current;
-    if (stream && messages.length > 1) stream.scrollTop = stream.scrollHeight;
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const conversationRef = useRef<HTMLElement>(null);
+  const ttsSafetyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancellingSpeechRef = useRef(false);
+  const speakingSessionRef = useRef(0);
+  const liveClientRef = useRef<SunLiveClient | null>(null);
+  const [liveStatus, setLiveStatus] = useState<
+    "disconnected" | "connecting" | "connected" | "error"
+  >("disconnected");
+
+  async function toggleLiveVoice() {
+    if (liveStatus === "connected" || liveStatus === "connecting") {
+      await liveClientRef.current?.disconnect();
+      liveClientRef.current = null;
+      setLiveStatus("disconnected");
+      setNotice("");
+      return;
+    }
+
+    setError("");
+    setNotice("Connecting to Gemini 4 Live voice…");
+    const client = new SunLiveClient({
+      onStatusChange: (status) => {
+        setLiveStatus(status);
+        if (status === "connected") {
+          setNotice("Live Voice active (gemini-4-live) — speak now.");
+        } else if (status === "disconnected") {
+          setNotice("");
+        }
+      },
+      onTranscript: (text, isFinal) => {
+        if (!text.trim()) return;
+        setMessages((prev) => {
+          const last = prev[prev.length - 1];
+          if (last && last.id.startsWith("live-") && !isFinal) {
+            return [
+              ...prev.slice(0, -1),
+              { ...last, text: `${last.text}${text}` },
+            ];
+          }
+          return [
+            ...prev,
+            {
+              id: `live-${Date.now()}`,
+              role: "ai",
+              text,
+              mode: "live",
+              time: new Date().toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+              }),
+            },
+          ];
+        });
+      },
+      onError: (msg) => {
+        setError(msg);
+      },
+    });
+
+    liveClientRef.current = client;
+    await client.connect();
+  }
+
+  const lastAiReply = useMemo(() => {
+    const found = [...messages]
+      .reverse()
+      .find((m) => m.role === "ai" && m.id !== "welcome");
+    return found?.text ?? "";
   }, [messages]);
 
-  const lastAiText =
-    [...messages].reverse().find((m) => m.role === "ai")?.text ?? "";
+  const cleanTranscript = useMemo(
+    () => sanitizeForSpeech(lastAiReply),
+    [lastAiReply],
+  );
+
+  const sentences = useMemo(
+    () => splitIntoSentences(cleanTranscript),
+    [cleanTranscript],
+  );
+
+  const speechProgress = useMemo(() => {
+    if (sentences.length === 0) return 0;
+    if (!speaking && sentenceIndex === 0) return 0;
+    return Math.min(
+      100,
+      Math.round(((sentenceIndex + 1) / sentences.length) * 100),
+    );
+  }, [sentences.length, sentenceIndex, speaking]);
+
+  const clearTtsSafetyTimer = useCallback(() => {
+    if (ttsSafetyTimerRef.current) {
+      clearTimeout(ttsSafetyTimerRef.current);
+      ttsSafetyTimerRef.current = null;
+    }
+  }, []);
+
+  const stopSpeech = useCallback(() => {
+    cancellingSpeechRef.current = true;
+    speakingSessionRef.current += 1;
+    clearTtsSafetyTimer();
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeaking(false);
+  }, [clearTtsSafetyTimer]);
+
+  // Focus textarea when arriving via ?mode=doubt or ?mode=summary
+  useEffect(() => {
+    if (initialMode === "doubt" || initialMode === "summary") {
+      textareaRef.current?.focus({ preventScroll: true });
+    }
+  }, [initialMode]);
+
+  // Cleanup speechSynthesis on unmount
+  useEffect(() => {
+    return () => {
+      cancellingSpeechRef.current = true;
+      speakingSessionRef.current += 1;
+      if (ttsSafetyTimerRef.current) {
+        clearTimeout(ttsSafetyTimerRef.current);
+        ttsSafetyTimerRef.current = null;
+      }
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  // Scroll chat stream smoothly on new messages
+  useEffect(() => {
+    const stream = conversationRef.current;
+    if (stream && (messages.length > 1 || busy)) {
+      stream.scrollTop = stream.scrollHeight;
+    }
+  }, [messages, busy]);
+
+  // Auto-size textarea
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 136)}px`;
+  }, [input]);
+
+  const speakSentenceAt = useCallback(
+    (idx: number, rate: 1 | 1.25 | 1.5) => {
+      if (
+        typeof window === "undefined" ||
+        !("speechSynthesis" in window) ||
+        typeof SpeechSynthesisUtterance === "undefined"
+      ) {
+        setNotice(
+          "Voice playback is not supported in this browser. Read the transcript below instead.",
+        );
+        setSpeaking(false);
+        return;
+      }
+      if (sentences.length === 0) {
+        setNotice("Ask SUN AI a question first, then press Play to listen.");
+        setSpeaking(false);
+        return;
+      }
+
+      const runUtterance = (targetIdx: number) => {
+        const clampedIdx = Math.max(
+          0,
+          Math.min(targetIdx, sentences.length - 1),
+        );
+        const sessionId = speakingSessionRef.current + 1;
+        speakingSessionRef.current = sessionId;
+        cancellingSpeechRef.current = true;
+        clearTtsSafetyTimer();
+        window.speechSynthesis.cancel();
+        cancellingSpeechRef.current = false;
+
+        setSentenceIndex(clampedIdx);
+        setSpeaking(true);
+
+        const utterance = new SpeechSynthesisUtterance(sentences[clampedIdx]);
+        utterance.rate = rate;
+
+        let started = false;
+        ttsSafetyTimerRef.current = setTimeout(() => {
+          if (speakingSessionRef.current !== sessionId || started) return;
+          cancellingSpeechRef.current = true;
+          window.speechSynthesis.cancel();
+          setSpeaking(false);
+          setNotice(
+            "Voice playback could not start on this device. You can read the transcript instead.",
+          );
+        }, 1200);
+
+        utterance.onstart = () => {
+          if (speakingSessionRef.current !== sessionId) return;
+          started = true;
+          clearTtsSafetyTimer();
+          setSpeaking(true);
+        };
+
+        utterance.onend = () => {
+          if (speakingSessionRef.current !== sessionId) return;
+          clearTtsSafetyTimer();
+          if (cancellingSpeechRef.current) {
+            setSpeaking(false);
+            return;
+          }
+          const nextIdx = clampedIdx + 1;
+          if (nextIdx < sentences.length) {
+            runUtterance(nextIdx);
+          } else {
+            setSpeaking(false);
+            setSentenceIndex(0);
+          }
+        };
+
+        utterance.onerror = () => {
+          if (speakingSessionRef.current !== sessionId) return;
+          clearTtsSafetyTimer();
+          setSpeaking(false);
+          if (!cancellingSpeechRef.current) {
+            setNotice(
+              "Voice playback is unavailable in this browser environment. Read the transcript below instead.",
+            );
+          }
+        };
+
+        try {
+          window.speechSynthesis.speak(utterance);
+        } catch {
+          clearTtsSafetyTimer();
+          setSpeaking(false);
+          setNotice(
+            "Voice playback could not start in this browser. Read the transcript below instead.",
+          );
+        }
+      };
+
+      runUtterance(idx);
+    },
+    [clearTtsSafetyTimer, sentences],
+  );
 
   function toggleReadAloud() {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      setNotice("Voice playback is not supported in this browser.");
+    setError("");
+    if (sentences.length === 0) {
+      setNotice("Ask SUN AI a question first, then press Play to listen.");
       return;
     }
     if (speaking) {
-      window.speechSynthesis.cancel();
-      setSpeaking(false);
+      stopSpeech();
       return;
     }
-    if (!lastAiText) return;
+    setNotice("");
+    speakSentenceAt(sentenceIndex, speed);
+  }
 
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(lastAiText);
-    utterance.rate = speed;
-    utterance.onstart = () => {
-      setSpeaking(true);
-      setSpeechProgress(15);
-    };
-    utterance.onboundary = (e) => {
-      if (lastAiText.length > 0) {
-        setSpeechProgress(
-          Math.min(
-            96,
-            Math.max(15, Math.round((e.charIndex / lastAiText.length) * 100)),
-          ),
-        );
-      }
-    };
-    utterance.onend = () => {
-      setSpeaking(false);
-      setSpeechProgress(100);
-    };
-    utterance.onerror = () => {
-      setSpeaking(false);
-      setSpeechProgress(0);
-    };
-    window.speechSynthesis.speak(utterance);
+  function handlePrevSentence() {
+    if (sentences.length === 0) {
+      setNotice("Ask SUN AI a question first to navigate sentences.");
+      return;
+    }
+    const prevIdx = Math.max(0, sentenceIndex - 1);
+    setSentenceIndex(prevIdx);
+    if (speaking) {
+      speakSentenceAt(prevIdx, speed);
+    }
+  }
+
+  function handleNextSentence() {
+    if (sentences.length === 0) {
+      setNotice("Ask SUN AI a question first to navigate sentences.");
+      return;
+    }
+    const nextIdx = Math.min(sentences.length - 1, sentenceIndex + 1);
+    setSentenceIndex(nextIdx);
+    if (speaking) {
+      speakSentenceAt(nextIdx, speed);
+    }
   }
 
   function cycleSpeed() {
-    setSpeed((prev) => (prev === 1 ? 1.25 : prev === 1.25 ? 1.5 : 1));
+    const nextSpeed: 1 | 1.25 | 1.5 =
+      speed === 1 ? 1.25 : speed === 1.25 ? 1.5 : 1;
+    setSpeed(nextSpeed);
+    if (speaking) {
+      speakSentenceAt(sentenceIndex, nextSpeed);
+    }
   }
 
-  async function sendToSunAI(
-    promptText: string,
-    mode: "doubt" | "summary" | "explain",
-  ) {
+  async function sendToSunAI(promptText: string, mode: ApiStudyMode) {
     if (busy) return;
     const clean = promptText.trim();
-    if (!clean && !attachment?.text) return;
-
-    const currentAttachment = attachment;
-    if (clean || currentAttachment) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `u-${Date.now()}`,
-          role: "user",
-          time: nowTimeLabel(),
-          text: clean || `Summarize ${currentAttachment?.name}`,
-          ...(currentAttachment
-            ? {
-                attachment: {
-                  name: currentAttachment.name,
-                  sizeLabel: currentAttachment.sizeLabel,
-                },
-              }
-            : {}),
-        },
-      ]);
-      setInput("");
+    if (!clean && !attachment?.text) {
+      setError("Enter a question or attach study notes first.");
+      return;
     }
 
+    const currentAttachment = attachment;
+    const historyPayload = messages
+      .filter((m) => m.id !== "welcome" && m.text.trim().length > 0)
+      .slice(-8)
+      .map((m) => ({ role: m.role, text: m.text.slice(0, 1500) }));
+
+    const userDisplayText = clean || `Summarize ${currentAttachment?.name}`;
+
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `u-${Date.now()}`,
+        role: "user",
+        time: nowTimeLabel(),
+        text: userDisplayText,
+        ...(currentAttachment
+          ? {
+              attachment: {
+                name: currentAttachment.name,
+                sizeLabel: currentAttachment.sizeLabel,
+              },
+            }
+          : {}),
+      },
+    ]);
+    setInput("");
     setBusy(true);
+    setError("");
     setNotice("");
+    setJustSavedTask(false);
+
     try {
       const res = await fetch("/api/sun-ai/chat", {
         method: "POST",
@@ -263,19 +593,26 @@ export function SunAIClient({
           subject: selectedSubject,
           mode,
           materialText: currentAttachment?.text ?? "",
+          history: historyPayload,
         }),
       });
       const json = (await res.json().catch(() => null)) as {
         ok?: boolean;
-        data?: { reply?: string };
+        data?: { reply?: string; configured?: boolean };
         message?: string;
       } | null;
 
-      const replyText =
-        res.ok && json?.ok && json.data?.reply
-          ? json.data.reply
-          : json?.message || "Could not reach SUN AI right now.";
+      const replyText = json?.data?.reply;
+      if (!res.ok || !json?.ok || !replyText) {
+        setError(
+          json?.message ||
+            "Could not reach SUN AI right now. Please try again.",
+        );
+        return;
+      }
 
+      stopSpeech();
+      setSentenceIndex(0);
       setMessages((prev) => [
         ...prev,
         {
@@ -286,15 +623,7 @@ export function SunAIClient({
         },
       ]);
     } catch {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `a-${Date.now()}`,
-          role: "ai",
-          time: nowTimeLabel(),
-          text: "Network error while contacting SUN AI. Please try again.",
-        },
-      ]);
+      setError("Network error while contacting SUN AI. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -302,7 +631,79 @@ export function SunAIClient({
 
   function handleFormSubmit(event: FormEvent) {
     event.preventDefault();
-    void sendToSunAI(input, "doubt");
+    const apiMode: ApiStudyMode =
+      activeMode === "summary"
+        ? "summary"
+        : activeMode === "revise"
+          ? "revise"
+          : activeMode === "flashcards"
+            ? "flashcards"
+            : "doubt";
+    void sendToSunAI(input, apiMode);
+  }
+
+  function handleTextareaKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (
+      event.key === "Enter" &&
+      !event.shiftKey &&
+      !event.nativeEvent.isComposing
+    ) {
+      event.preventDefault();
+      if (!busy && (input.trim() || attachment)) {
+        const apiMode: ApiStudyMode =
+          activeMode === "summary"
+            ? "summary"
+            : activeMode === "revise"
+              ? "revise"
+              : activeMode === "flashcards"
+                ? "flashcards"
+                : "doubt";
+        void sendToSunAI(input, apiMode);
+      }
+    }
+  }
+
+  function handleApplyCustomTopic(event: FormEvent) {
+    event.preventDefault();
+    const clean = customTopic.trim().slice(0, 120);
+    if (!clean) return;
+    setSelectedSubject(clean);
+    setCustomTopic("");
+    setNotice(`Topic set to "${clean}".`);
+    setError("");
+  }
+
+  function handleModeCardClick(id: ModeCardId) {
+    setActiveMode(id);
+    setError("");
+    setJustSavedTask(false);
+
+    if (id === "learn") {
+      const starter = `Explain the core concepts of ${selectedSubject} clearly.`;
+      setInput((prev) => (prev.trim() ? prev : starter));
+      setNotice(`Ready to learn ${selectedSubject}. Edit or send your prompt below.`);
+      textareaRef.current?.focus();
+    } else if (id === "summary") {
+      if (attachment?.text) {
+        void sendToSunAI(
+          `Summarize my attached notes (${attachment.name}) on ${selectedSubject}.`,
+          "summary",
+        );
+      } else {
+        setNotice("Attach a PDF/TXT file or paste notes below to summarize.");
+        textareaRef.current?.focus();
+      }
+    } else if (id === "revise") {
+      void sendToSunAI(
+        `Help me revise today's classes (${todayTopics.join(", ") || selectedSubject}).`,
+        "revise",
+      );
+    } else if (id === "flashcards") {
+      void sendToSunAI(
+        `Create 5 quick Q&A flashcards for ${selectedSubject}.`,
+        "flashcards",
+      );
+    }
   }
 
   async function handleFileSelect(event: ChangeEvent<HTMLInputElement>) {
@@ -310,51 +711,142 @@ export function SunAIClient({
     event.target.value = "";
     if (!file) return;
 
+    setError("");
+    setJustSavedTask(false);
+
+    if (file.size <= 0 || file.size > MAX_FILE_BYTES) {
+      setError("File must be between 1 byte and 10 MB.");
+      return;
+    }
+
+    const isTextFile =
+      /\.(txt|md|csv)$/i.test(file.name) ||
+      file.type === "text/plain" ||
+      file.type === "text/markdown" ||
+      file.type === "text/csv";
+    const isPdfFile =
+      /\.pdf$/i.test(file.name) || file.type === "application/pdf";
+
+    if (!isTextFile && !isPdfFile) {
+      setError(
+        "Unsupported file type. Please upload a .txt, .md, .csv, or .pdf file.",
+      );
+      return;
+    }
+
     const sizeKB = Math.max(1, Math.round(file.size / 1024));
     const sizeLabel =
       sizeKB >= 1024 ? `${(sizeKB / 1024).toFixed(1)} MB` : `${sizeKB} KB`;
 
-    let text = "";
-    if (file.type.startsWith("text/") || /\.(txt|md|csv)$/i.test(file.name)) {
-      text = (await file.text()).slice(0, 6000);
-    } else if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") {
-      setNotice(`Reading PDF text from ${file.name}…`);
-      const form = new FormData();
-      form.append("file", file);
-      const res = await fetch("/api/sun-ai/parse-pdf", {
-        method: "POST",
-        body: form,
-      });
-      const json = (await res.json().catch(() => null)) as {
-        ok?: boolean;
-        data?: { text?: string };
-        message?: string;
-      } | null;
-      if (!res.ok || !json?.ok || !json.data?.text) {
-        setNotice(json?.message || "Could not extract text from that PDF.");
-        return;
-      }
-      text = json.data.text;
-    } else {
-      text = `Attached study document: ${file.name} (${sizeLabel}).`;
-    }
+    try {
+      if (isTextFile) {
+        const raw = (await file.text()).trim();
+        if (!raw) {
+          setError("That text file appears to be empty.");
+          return;
+        }
+        const truncated = raw.length > MAX_MATERIAL_CHARS;
+        setAttachment({
+          name: file.name,
+          sizeLabel,
+          text: raw.slice(0, MAX_MATERIAL_CHARS),
+          truncated,
+        });
+        setNotice(
+          `Notes attached from ${file.name}. Ask any follow-up questions below.`,
+        );
+      } else {
+        setNotice(`Reading PDF text from ${file.name}…`);
+        const form = new FormData();
+        form.append("file", file);
+        const res = await fetch("/api/sun-ai/parse-pdf", {
+          method: "POST",
+          body: form,
+        });
+        const json = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          data?: { text?: string; totalPages?: number; truncated?: boolean };
+          message?: string;
+        } | null;
 
-    setAttachment({ name: file.name, sizeLabel, text });
-    setNotice(`Attached ${file.name}`);
+        if (!res.ok || !json?.ok || !json.data?.text) {
+          setNotice("");
+          setError(
+            json?.message || "Could not extract readable text from that PDF.",
+          );
+          return;
+        }
+
+        setAttachment({
+          name: file.name,
+          sizeLabel,
+          text: json.data.text,
+          truncated: Boolean(json.data.truncated),
+          totalPages: json.data.totalPages,
+        });
+        setNotice(
+          `Notes attached from ${file.name}. Ask any follow-up questions below.`,
+        );
+      }
+    } catch {
+      setNotice("");
+      setError(`Could not read ${file.name}. Please try another file.`);
+    }
   }
 
-  async function handleSaveQuickNote() {
+  async function handleSaveStudyTask() {
+    if (savingTask) return;
+    setSavingTask(true);
+    setError("");
+    setJustSavedTask(false);
+
+    const lastUserPrompt = [...messages]
+      .reverse()
+      .find((m) => m.role === "user")?.text;
     const title =
       input.trim() ||
-      (attachment ? `Study ${attachment.name}` : `Revise ${selectedSubject}`);
-    const res = await createFocusTaskAction(title, true);
-    if (res.ok && res.task) {
-      setSavedTask(res.task);
-      setNotice("Saved to your dashboard tasks!");
-    } else {
-      setNotice(res.error || "Could not save task.");
+      (attachment
+        ? `Study ${attachment.name}`
+        : lastUserPrompt
+          ? `Review: ${lastUserPrompt.slice(0, 120)}`
+          : `Revise ${selectedSubject}`);
+
+    try {
+      const res = await createFocusTaskAction(title, true, {
+        subjectName: selectedSubject,
+      });
+      if (res.ok && res.task) {
+        setSavedTask(res.task);
+        setJustSavedTask(true);
+        setNotice(`Saved "${res.task.title}" to your study tasks.`);
+      } else {
+        setError(res.error || "Could not save study task right now.");
+      }
+    } catch {
+      setError("Could not save study task right now.");
+    } finally {
+      setSavingTask(false);
     }
   }
+
+  function handleNewChat() {
+    stopSpeech();
+    setSentenceIndex(0);
+    setMessages([createWelcomeMessage(displayName)]);
+    setAttachment(null);
+    setInput("");
+    setError("");
+    setNotice("");
+    setJustSavedTask(false);
+    setShowTranscript(false);
+  }
+
+  const allDisplayedSubjects = useMemo(() => {
+    if (subjectOptions.includes(selectedSubject)) {
+      return subjectOptions;
+    }
+    return [selectedSubject, ...subjectOptions];
+  }, [subjectOptions, selectedSubject]);
 
   return (
     <main id="main" className="dash-shell ai2-shell">
@@ -366,6 +858,7 @@ export function SunAIClient({
                 href="/dashboard"
                 className="dash-circle-btn"
                 aria-label="Back to Dashboard"
+                title="Back to Dashboard"
               >
                 <ArrowLeft size={19} strokeWidth={2} />
               </Link>
@@ -376,20 +869,22 @@ export function SunAIClient({
                 </div>
               </div>
               <div className="tt-head-actions">
-                <Link
-                  href="/dashboard"
-                  className="dash-circle-btn"
-                  aria-label="Recent tasks"
-                  title={savedTask ? `Latest: ${savedTask.title}` : "Tasks"}
+                <button
+                  type="button"
+                  className="ai2-top-action"
+                  onClick={handleNewChat}
+                  aria-label="New Chat"
                 >
-                  <History size={18} strokeWidth={1.9} />
-                </Link>
+                  <RotateCcw size={15} strokeWidth={2} aria-hidden="true" />
+                  <span>New Chat</span>
+                </button>
                 <Link
                   href="/timetable"
                   className="dash-circle-btn"
                   aria-label="Timetable"
+                  title="Timetable"
                 >
-                  <MoreHorizontal size={18} strokeWidth={1.9} />
+                  <CalendarDays size={18} strokeWidth={1.9} />
                 </Link>
               </div>
             </div>
@@ -397,90 +892,109 @@ export function SunAIClient({
             <div className="ai2-mascot-row">
               <SunMascotBadge />
               <div className="ai2-intro-copy">
-                <h1>
-                  SUN AI{" "}
-                  <span className="ob4-heart" aria-hidden="true">
-                    ♡
-                  </span>
-                </h1>
+                <h1>SUN AI</h1>
                 <p>Your personal study companion</p>
                 <div className="ai2-greeting-bubble">
-                  <strong>Hi {displayName}! ☀️</strong>
-                  <span>What would you like to do today?</span>
+                  <strong>Hi {displayName}!</strong>
+                  <span>Follow the 3 quick steps to study or listen.</span>
                 </div>
               </div>
             </div>
           </header>
 
-          {/* 6 Mode Cards */}
-          <div
-            className="ai2-modes-row"
-            role="tablist"
-            aria-label="Study modes"
+          {/* Step 1 — Pick Topic & Goal */}
+          <section
+            className="dash-card ai2-step-card"
+            aria-labelledby="sunai-step1-title"
           >
-            {MODE_CARDS.map(({ id, label, icon: Icon }) => {
-              const active = activeMode === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  className={
-                    active ? "ai2-mode-card is-active" : "ai2-mode-card"
-                  }
-                  onClick={() => {
-                    setActiveMode(id);
-                    if (id === "summarize") {
-                      void sendToSunAI(
-                        `Summarize my notes on ${selectedSubject}.`,
-                        "summary",
-                      );
-                    } else if (id === "revise") {
-                      void sendToSunAI(
-                        `Help me revise today's classes (${todayTopics.join(", ") || selectedSubject}).`,
-                        "explain",
-                      );
-                    } else if (id === "flashcards") {
-                      void sendToSunAI(
-                        `Create 5 quick flashcards for ${selectedSubject}.`,
-                        "explain",
-                      );
-                    } else if (id === "doubt") {
-                      inputRef.current?.focus();
-                    }
-                  }}
-                >
-                  <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
-                  <span>{label}</span>
-                </button>
-              );
-            })}
-          </div>
+            <div className="ai2-step-head">
+              <span className="ai2-step-badge">Step 1</span>
+              <h2 id="sunai-step1-title" className="ai2-step-title">
+                Pick Topic &amp; Goal
+              </h2>
+            </div>
 
-          {/* Optional Subject Selector Pills when timetable subjects exist */}
-          {subjects.length > 0 ? (
-            <div className="ai-chips-row" aria-label="Your timetable subjects">
-              {subjects.slice(0, 6).map((subj) => (
+            <div
+              className="ai-chips-row ai2-subject-chips"
+              aria-label="Study topics"
+            >
+              {allDisplayedSubjects.map((subj) => (
                 <button
                   key={subj}
                   type="button"
                   className={
                     selectedSubject === subj ? "ai-chip is-active" : "ai-chip"
                   }
-                  onClick={() => setSelectedSubject(subj)}
+                  aria-pressed={selectedSubject === subj}
+                  onClick={() => {
+                    setSelectedSubject(subj);
+                    setError("");
+                  }}
                 >
                   {subj}
                 </button>
               ))}
             </div>
-          ) : null}
 
-          {/* Audio Study Player Card */}
+            <form
+              className="ai2-custom-topic"
+              onSubmit={handleApplyCustomTopic}
+            >
+              <input
+                type="text"
+                value={customTopic}
+                onChange={(e) => setCustomTopic(e.target.value)}
+                placeholder="Or type any custom topic…"
+                maxLength={120}
+                aria-label="Custom study topic"
+              />
+              <button
+                type="submit"
+                className="ai2-custom-topic-btn"
+                disabled={!customTopic.trim()}
+              >
+                <Plus size={14} aria-hidden="true" />
+                <span>Set topic</span>
+              </button>
+            </form>
+
+            {/* 4 Study Mode Cards */}
+            <div
+              className="ai2-modes-row"
+              role="tablist"
+              aria-label="Study modes"
+            >
+              {MODE_CARDS.map(({ id, label, icon: Icon }) => {
+                const active = activeMode === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    className={
+                      active ? "ai2-mode-card is-active" : "ai2-mode-card"
+                    }
+                    onClick={() => handleModeCardClick(id)}
+                  >
+                    <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Step 3 — Commute Audio Player */}
           <section
             className="dash-card ai2-player-card"
-            aria-label="Audio study player"
+            aria-label="Commute audio player"
           >
+            <div className="ai2-step-head">
+              <span className="ai2-step-badge">Step 3</span>
+              <span className="ai2-step-title">Commute Audio Player</span>
+            </div>
+
             <div className="ai2-player-top">
               <Image
                 src="/assets/all-set-desk-banner.jpg"
@@ -495,12 +1009,16 @@ export function SunAIClient({
                   <div>
                     <h2>{selectedSubject}</h2>
                     <p>
-                      {attachment ? attachment.name : "Listen while commuting"}
+                      {sentences.length > 0
+                        ? speaking
+                          ? `Reading sentence ${sentenceIndex + 1} of ${sentences.length}`
+                          : `Ready · ${sentences.length} ${sentences.length === 1 ? "sentence" : "sentences"}`
+                        : "Ask SUN AI to generate audio"}
                     </p>
                   </div>
                   <span className="ai-status-badge">
                     <BookOpen size={12} aria-hidden="true" />
-                    <span>{attachment ? "From your file" : "Audio mode"}</span>
+                    <span>{attachment ? "Notes active" : "Audio mode"}</span>
                   </span>
                 </div>
 
@@ -508,7 +1026,7 @@ export function SunAIClient({
                 <div className="ai2-waveform" aria-hidden="true">
                   {WAVE_BARS.map((h, i) => {
                     const active =
-                      (i / WAVE_BARS.length) * 100 <= speechProgress;
+                      (i / WAVE_BARS.length) * 100 < speechProgress;
                     return (
                       <span
                         key={i}
@@ -535,15 +1053,16 @@ export function SunAIClient({
                 type="button"
                 className="ai2-ctrl-pill"
                 onClick={cycleSpeed}
-                aria-label="Playback speed"
+                aria-label={`Playback speed ${speed}x`}
               >
                 {speed}×
               </button>
               <button
                 type="button"
                 className="ai2-ctrl-icon"
-                onClick={() => setSpeechProgress((p) => Math.max(0, p - 15))}
-                aria-label="Rewind 10 seconds"
+                onClick={handlePrevSentence}
+                aria-label="Previous sentence"
+                title="Previous sentence"
               >
                 <RotateCcw size={18} />
               </button>
@@ -562,8 +1081,9 @@ export function SunAIClient({
               <button
                 type="button"
                 className="ai2-ctrl-icon"
-                onClick={() => setSpeechProgress((p) => Math.min(100, p + 15))}
-                aria-label="Forward 10 seconds"
+                onClick={handleNextSentence}
+                aria-label="Next sentence"
+                title="Next sentence"
               >
                 <RotateCw size={18} />
               </button>
@@ -571,6 +1091,7 @@ export function SunAIClient({
                 type="button"
                 className="ai2-ctrl-pill"
                 onClick={() => setShowTranscript((v) => !v)}
+                aria-expanded={showTranscript}
               >
                 <FileText size={14} aria-hidden="true" />
                 <span>Transcript</span>
@@ -578,16 +1099,42 @@ export function SunAIClient({
             </div>
 
             {showTranscript ? (
-              <div className="ai2-transcript">{lastAiText}</div>
+              <div className="ai2-transcript">
+                {cleanTranscript ||
+                  "Ask SUN AI a question first to view the cleaned audio transcript here."}
+              </div>
             ) : null}
           </section>
         </div>
+
+        {/* Step 2 — Chat & Study Notes */}
         <div className="study-conversation">
+          <div className="ai2-chat-header">
+            <div className="ai2-step-head">
+              <span className="ai2-step-badge">Step 2</span>
+              <div>
+                <h2 className="ai2-step-title">Chat &amp; Study Notes</h2>
+                <p className="ai2-chat-sub">
+                  Studying: <strong>{selectedSubject}</strong>
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="ai2-new-chat-btn"
+              onClick={handleNewChat}
+            >
+              <RotateCcw size={14} aria-hidden="true" />
+              <span>New Chat</span>
+            </button>
+          </div>
+
           <section
-            ref={conversation}
+            ref={conversationRef}
             className="ai2-chat-stream"
             aria-label="Chat messages"
             role="log"
+            aria-live="polite"
           >
             {messages.map((msg) =>
               msg.role === "user" ? (
@@ -618,13 +1165,25 @@ export function SunAIClient({
                 </div>
               ),
             )}
+
+            {busy ? (
+              <div className="ai2-msg-ai-wrap" aria-label="SUN AI is thinking">
+                <span className="ai-sun-avatar" aria-hidden="true">
+                  <Sparkles size={16} strokeWidth={2} />
+                </span>
+                <div className="ai2-msg-ai ai2-typing-bubble">
+                  SUN AI is thinking…
+                </div>
+              </div>
+            ) : null}
           </section>
 
-          {/* 4 Quick Study Chips */}
-          <div className="ai2-quick-row">
+          {/* 4 Quick Action Chips */}
+          <div className="ai2-quick-row" aria-label="Quick study actions">
             <button
               type="button"
-              className="ai-chip is-active"
+              className="ai-chip"
+              disabled={busy}
               onClick={() =>
                 void sendToSunAI(
                   `Give a key summary of ${selectedSubject}.`,
@@ -632,12 +1191,13 @@ export function SunAIClient({
                 )
               }
             >
-              <FileText size={14} />
+              <FileText size={14} aria-hidden="true" />
               <span>Key Summary</span>
             </button>
             <button
               type="button"
               className="ai-chip"
+              disabled={busy}
               onClick={() =>
                 void sendToSunAI(
                   `List the most important exam points for ${selectedSubject}.`,
@@ -645,12 +1205,13 @@ export function SunAIClient({
                 )
               }
             >
-              <ListChecks size={14} />
-              <span>Important Points</span>
+              <ListChecks size={14} aria-hidden="true" />
+              <span>Important Exam Points</span>
             </button>
             <button
               type="button"
               className="ai-chip"
+              disabled={busy}
               onClick={() =>
                 void sendToSunAI(
                   `Explain ${selectedSubject} with simple real-world examples.`,
@@ -658,43 +1219,75 @@ export function SunAIClient({
                 )
               }
             >
-              <Lightbulb size={14} />
-              <span>Examples</span>
+              <Lightbulb size={14} aria-hidden="true" />
+              <span>Real-World Examples</span>
             </button>
             <button
               type="button"
               className="ai-chip"
-              onClick={handleSaveQuickNote}
+              disabled={savingTask}
+              onClick={handleSaveStudyTask}
             >
-              <PencilLine size={14} />
-              <span>Quick Notes</span>
+              <CheckCircle2 size={14} aria-hidden="true" />
+              <span>
+                {savingTask ? "Saving…" : "Save Study Task"}
+              </span>
             </button>
           </div>
 
           {attachment ? (
             <div className="ai2-pending-attach">
-              <span>Attached: {attachment.name}</span>
+              <div className="ai2-attach-meta">
+                <span>
+                  Active notes: <strong>{attachment.name}</strong> ·{" "}
+                  {attachment.text.length.toLocaleString()} chars
+                </span>
+                {attachment.truncated ? (
+                  <span className="ai2-truncated-badge">
+                    Truncated to 8,000 chars
+                    {attachment.totalPages
+                      ? ` (${attachment.totalPages} pages)`
+                      : ""}
+                  </span>
+                ) : null}
+              </div>
               <button
                 type="button"
-                onClick={() => setAttachment(null)}
-                aria-label="Remove attachment"
+                className="ai2-clear-attach"
+                onClick={() => {
+                  setAttachment(null);
+                  setNotice("Cleared active study notes.");
+                }}
+                aria-label="Clear active notes"
               >
-                <X size={14} />
+                <X size={14} aria-hidden="true" />
+                <span>Clear</span>
               </button>
             </div>
           ) : null}
 
+          {error ? (
+            <div className="ai2-error-banner" role="alert">
+              <span>{error}</span>
+            </div>
+          ) : null}
+
           {notice ? (
-            <p className="ob1-hint" role="status">
+            <div className="ai2-notice-banner" role="status">
               <span>{notice}</span>
-            </p>
+              {justSavedTask && savedTask ? (
+                <Link href="/tasks" className="ai2-tasks-link">
+                  View in Tasks →
+                </Link>
+              ) : null}
+            </div>
           ) : null}
 
           {/* Bottom Composer */}
           <input
             ref={fileInputRef}
             type="file"
-            accept=".txt,.md,.csv,.pdf,text/plain,text/markdown,application/pdf"
+            accept=".txt,.md,.csv,.pdf,text/plain,text/markdown,text/csv,application/pdf"
             onChange={handleFileSelect}
             hidden
           />
@@ -706,19 +1299,50 @@ export function SunAIClient({
               type="button"
               className="ai2-attach-btn"
               onClick={() => fileInputRef.current?.click()}
-              aria-label="Attach study file"
+              aria-label="Attach PDF or text notes"
+              title="Attach PDF, TXT, MD, or CSV notes (max 10 MB)"
             >
               <Paperclip size={18} strokeWidth={1.9} />
             </button>
-            <input
-              ref={inputRef}
-              type="text"
+            <textarea
+              ref={textareaRef}
+              rows={1}
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask a doubt or type a message…"
+              onKeyDown={handleTextareaKeyDown}
+              placeholder="Ask a doubt or paste study notes… (Enter to send)"
               maxLength={1500}
-              aria-label="Ask a doubt or type a message"
+              aria-label="Ask a doubt or paste study notes"
             />
+            <button
+              type="button"
+              className="ai-send-btn"
+              onClick={() => void toggleLiveVoice()}
+              aria-label={
+                liveStatus === "connected" || liveStatus === "connecting"
+                  ? "Stop Live Voice"
+                  : "Start Live Voice (Gemini 4 Live)"
+              }
+              title={
+                liveStatus === "connected"
+                  ? "Stop Live Voice"
+                  : "Start Live Voice (Gemini 4 Live)"
+              }
+              style={{
+                background:
+                  liveStatus === "connected"
+                    ? "var(--danger, #dc2626)"
+                    : liveStatus === "connecting"
+                      ? "var(--warning, #d97706)"
+                      : undefined,
+              }}
+            >
+              {liveStatus === "connected" || liveStatus === "connecting" ? (
+                <MicOff size={16} />
+              ) : (
+                <Mic size={16} />
+              )}
+            </button>
             <button
               type="submit"
               className="ai-send-btn"
@@ -730,6 +1354,34 @@ export function SunAIClient({
           </form>
         </div>
       </div>
+
+      {/* Mobile 5-Tab Bottom Navigation */}
+      <nav className="dash-bottom-nav" aria-label="Main navigation">
+        <Link href="/dashboard" className="dash-nav-item">
+          <Home size={20} strokeWidth={1.9} />
+          <span>Home</span>
+        </Link>
+        <Link href="/timetable" className="dash-nav-item">
+          <CalendarDays size={20} strokeWidth={1.9} />
+          <span>Timetable</span>
+        </Link>
+        <Link
+          href="/sun-ai"
+          className="dash-nav-item is-active"
+          aria-current="page"
+        >
+          <Sparkles size={20} strokeWidth={2} />
+          <span>SUN AI</span>
+        </Link>
+        <Link href="/tasks" className="dash-nav-item">
+          <CheckSquare size={20} strokeWidth={1.9} />
+          <span>Tasks</span>
+        </Link>
+        <Link href="/profile" className="dash-nav-item">
+          <User size={20} strokeWidth={1.9} />
+          <span>Profile</span>
+        </Link>
+      </nav>
     </main>
   );
 }

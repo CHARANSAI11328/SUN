@@ -1,0 +1,3 @@
+module.exports=[83474,a=>{"use strict";let b=(0,a.i(11857).registerClientReference)(function(){throw Error("Attempted to call the default export of [project]/src/app/timetable/error.tsx from the server, but it's on the client. It's not possible to invoke a client function from the server, it can only be rendered as a Component or passed to props of a Client Component.")},"[project]/src/app/timetable/error.tsx","default");a.s(["default",0,b])},17235,a=>{"use strict";var b=a.i(83474);a.n(b)},1731,function(a){a.n(a.i(17235))}];
+
+//# sourceMappingURL=src_app_timetable_error_tsx_1fu6dtvq5zsdy._.js.map

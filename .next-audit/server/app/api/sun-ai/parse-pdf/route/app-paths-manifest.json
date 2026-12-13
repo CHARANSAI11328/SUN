@@ -1,0 +1,3 @@
+{
+  "/api/sun-ai/parse-pdf/route": "app/api/sun-ai/parse-pdf/route.js"
+}

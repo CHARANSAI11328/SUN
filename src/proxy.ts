@@ -75,6 +75,7 @@ export const config = {
     "/tasks/:path*",
     "/profile",
     "/profile/:path*",
+    "/timetable",
     "/timetable/:path*",
     "/api/timetable/:path*",
     "/api/notifications/:path*",

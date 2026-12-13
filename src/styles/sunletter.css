@@ -1,13 +1,6 @@
 /* Shared typography and light, paper-like surfaces */
 :root {
   --display: "Lora Variable", Georgia, serif;
-  --ink: #392d4d;
-  --plum: #694790;
-  --paper: #fffaf4;
-  --wash:
-    radial-gradient(ellipse at 92% 15%, #efe7fb 0, transparent 49%),
-    radial-gradient(ellipse at 12% 82%, #ffece4 0, transparent 49%),
-    var(--paper);
   --page: min(1180px, 92vw);
   --lift: 0 8px 26px #58366509, 0 2px 5px #58366504;
 }
@@ -113,12 +106,13 @@ body
 }
 .sun-login,
 .sun-bell {
-  border: 1px solid #d7c8e6;
-  background: #ffffff90;
+  border: 1px solid var(--border);
+  background: var(--surface);
   color: var(--focus);
   font-weight: 750;
   border-radius: 99px;
   padding: 11px 22px;
+  min-height: 44px;
 }
 .sun-login:hover,
 .sun-bell:hover,
@@ -153,12 +147,12 @@ body
   margin: 20px 0 26px;
 }
 .sun-copy em {
-  color: #8055a2;
+  color: var(--lavender-deep);
   font-weight: 500;
 }
 .sun-copy h1 + p {
   font-size: clamp(17px, 1.4vw, 20px);
-  color: #655872;
+  color: var(--muted);
   max-width: 430px;
   line-height: 1.65;
 }
@@ -182,7 +176,7 @@ body
   grid-template-columns: repeat(3, 1fr);
   list-style: none;
   padding: 22px 0;
-  border-top: 1px solid #dfd5e4;
+  border-top: 1px solid var(--border-soft);
   gap: 24px;
 }
 .sun-features li {
@@ -202,7 +196,7 @@ body
 }
 .sun-features p {
   font-size: 14px;
-  color: #665771;
+  color: var(--muted);
   line-height: 1.55;
 }
 .workspace-header {
@@ -236,7 +230,12 @@ body
 }
 .auth-panel .field input,
 .dash-shell input:not([type="checkbox"]),
-.ob1-shell input {
+.dash-shell select,
+.dash-shell textarea,
+.ob1-shell input,
+.tt-shell input:not([type="checkbox"]):not([type="range"]):not([type="file"]),
+.tt-shell select,
+.tt-shell textarea {
   font-size: 16px;
 }
 body .ob1-shell,
@@ -265,8 +264,8 @@ body .ob1-shell .ob1-continue {
 }
 .dash-shell .dash-card,
 .study-conversation {
-  border: 1px solid #e9e0ed;
-  background: #fffefd;
+  border: 1px solid var(--border-soft);
+  background: var(--surface-card);
   box-shadow: var(--lift);
   border-radius: 22px;
 }
@@ -365,7 +364,7 @@ body .ob1-shell .ob1-continue {
   mask-image: radial-gradient(ellipse at 75% 25%, #000 20%, transparent 70%);
 }
 .dash-shell .dash-tonight-card {
-  background: linear-gradient(105deg, #ece4fa, #fff3e7);
+  background: var(--tonight-bg);
 }
 .dash-shell .dash-nav-item.is-active,
 .ai2-shell .ai2-mode-card.is-active {
@@ -374,15 +373,16 @@ body .ob1-shell .ob1-continue {
 }
 .dash-shell .dash-bottom-nav {
   border-radius: 22px;
-  box-shadow: 0 8px 32px #41285a21;
+  box-shadow: 0 8px 32px rgba(65, 40, 90, 0.13);
 }
 .dash-shell .dash-nav-item {
   border-radius: 16px;
+  min-height: 44px;
 }
 .home-morning {
   overflow: hidden;
   border-radius: 24px;
-  background: #fff1df;
+  background: var(--hero-morning-mobile);
   position: relative;
 }
 .home-morning .dash-greeting-block {
@@ -434,7 +434,7 @@ body .ob1-shell .ob1-continue {
 .tasks-shell .tasks-stat-card span,
 .prof-shell .prof-stat-box span {
   font-size: 12px;
-  color: #54445f;
+  color: var(--muted);
 }
 .tasks-shell .tasks-tab {
   padding: 6px 2px;
@@ -456,8 +456,13 @@ body .ob1-shell .ob1-continue {
   padding: 16px;
 }
 .ai2-shell .ai2-modes-row {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   overflow: visible;
+}
+@media (min-width: 640px) {
+  .ai2-shell .ai2-modes-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 .ai2-shell .ai2-mode-card {
   font-size: 13px;
@@ -532,8 +537,8 @@ body .tt-shell .tt-state {
 @media (min-width: 850px) {
   .workspace-header {
     display: block;
-    background: #fffdf9eb;
-    border-bottom: 1px solid #eadfeb;
+    background: var(--surface-strong);
+    border-bottom: 1px solid var(--border-soft);
   }
   .workspace-header > div {
     min-height: 84px;
@@ -546,12 +551,12 @@ body .tt-shell .tt-state {
     padding: 12px clamp(11px, 1.4vw, 22px);
     border-radius: 16px;
     font-size: 15px;
-    color: #60536f;
+    color: var(--muted);
     font-weight: 720;
   }
   .workspace-header nav a[aria-current] {
     color: var(--focus);
-    background: #ede3f9;
+    background: var(--nav-active-bg);
   }
   .sun-bell {
     padding: 12px;
@@ -631,7 +636,7 @@ body .tt-shell .tt-state {
     display: grid;
     align-items: center;
     min-height: clamp(230px, 21vw, 300px);
-    background: linear-gradient(110deg, #ffeed7, #ffe6e1 55%);
+    background: var(--hero-morning);
     border-radius: 28px;
   }
   .home-morning .dash-hero-banner {
@@ -959,8 +964,8 @@ body .tt-shell .tt-state {
     grid-template-columns: auto 1fr auto;
   }
   .dash-shell .dash-circle-btn {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
   }
   .dash-shell .dash-topbar .ob4-brand-top {
     gap: 4px;
@@ -1027,9 +1032,6 @@ body .tt-shell .tt-state {
   .ai2-shell .study-tools {
     display: contents;
   }
-  .ai2-shell .ai2-player-card {
-    order: 1;
-  }
   .ai2-shell .ai2-chat-stream {
     max-height: 56svh;
     overflow-y: auto;
@@ -1077,8 +1079,8 @@ body .tt-shell .tt-state {
     font-size: 19px;
   }
   .dash-shell .dash-topbar .dash-circle-btn {
-    width: 35px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
   }
   .dash-shell .dash-journey-art {
     display: none;

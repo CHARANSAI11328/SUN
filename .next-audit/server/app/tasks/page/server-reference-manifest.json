@@ -1,0 +1,35 @@
+{
+  "node": {
+    "70a819b63ff98db4e7f70e0d1a25261b1e725f0153": {
+      "workers": {
+        "app/tasks/page": {
+          "moduleId": 84616,
+          "async": false
+        }
+      },
+      "exportedName": "createFocusTaskAction",
+      "filename": "src/lib/dashboard/actions.ts"
+    },
+    "40d839ac7597c2b864672123fc240f1eea054ad60a": {
+      "workers": {
+        "app/tasks/page": {
+          "moduleId": 84616,
+          "async": false
+        }
+      },
+      "exportedName": "deleteFocusTaskAction",
+      "filename": "src/lib/dashboard/actions.ts"
+    },
+    "70ea17f4ebe4013bb6d2eedf624f8376de99ae9822": {
+      "workers": {
+        "app/tasks/page": {
+          "moduleId": 84616,
+          "async": false
+        }
+      },
+      "exportedName": "toggleFocusTaskAction",
+      "filename": "src/lib/dashboard/actions.ts"
+    }
+  },
+  "edge": {}
+}

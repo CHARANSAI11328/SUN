@@ -1,0 +1,9 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 0, "column": 39}, "map": {"version":3,"sources":["../../../../src/app/timetable/loading.tsx"],"sourcesContent":["import { StatePanel } from \"../../components/timetable/Primitives\";\nexport default function Loading() {\n  return (\n    <StatePanel\n      kind=\"loading\"\n      title=\"A moment for your week…\"\n      message=\"Loading your timetable workspace.\"\n    />\n  );\n}\n"],"names":["Loading","kind","title","message"],"mappings":"gBAAA,EAAA,EAAA,CAAA,CAAA,wBACe,SAASA,EACtB,MACE,CAAA,EAAA,EAAA,GAAA,EAAC,EAAA,UAAU,CAAA,CACTC,KAAK,UACLC,MAAM,0BACNC,QAAQ,qCAGd"}},
+    {"offset": {"line": 0, "column": 222}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 229}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 257}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}}]
+}

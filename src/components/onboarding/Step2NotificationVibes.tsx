@@ -87,8 +87,12 @@ function renderVibeIcon(category: VibeKey) {
 
 export function Step2NotificationVibes({
   initialData,
+  backHref = "/onboarding",
+  backLabel = "Back to Step 1",
 }: {
   initialData: NotificationsData;
+  backHref?: string;
+  backLabel?: string;
 }) {
   const router = useRouter();
   const [toggles, setToggles] = useState<Record<VibeKey, boolean>>(() => {
@@ -203,9 +207,10 @@ export function Step2NotificationVibes({
       <div className="ob1-container">
         <header className="ob1-header">
           <Link
-            href="/onboarding"
+            href={backHref}
             className="ob1-back"
-            aria-label="Back to Step 1"
+            aria-label={backLabel}
+            title={backLabel}
           >
             <ArrowLeft size={20} strokeWidth={2} />
           </Link>

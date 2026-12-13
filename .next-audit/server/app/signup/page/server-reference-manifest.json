@@ -1,0 +1,25 @@
+{
+  "node": {
+    "70fae3c7255bfbfc76a88e0bb4576c6d290fb1b4f9": {
+      "workers": {
+        "app/signup/page": {
+          "moduleId": 79753,
+          "async": false
+        }
+      },
+      "exportedName": "authenticate",
+      "filename": "src/lib/auth/actions.ts"
+    },
+    "004f64f8a482af408b76850efb918811f8ecac1eaa": {
+      "workers": {
+        "app/signup/page": {
+          "moduleId": 79753,
+          "async": false
+        }
+      },
+      "exportedName": "googleSignIn",
+      "filename": "src/lib/auth/actions.ts"
+    }
+  },
+  "edge": {}
+}

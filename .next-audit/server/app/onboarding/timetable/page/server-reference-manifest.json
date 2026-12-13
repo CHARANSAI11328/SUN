@@ -1,0 +1,15 @@
+{
+  "node": {
+    "6077e919da8546f52739087a5b3972b3fd2fddf6fd": {
+      "workers": {
+        "app/onboarding/timetable/page": {
+          "moduleId": 90398,
+          "async": false
+        }
+      },
+      "exportedName": "saveOnboardingStepAction",
+      "filename": "src/lib/onboarding/actions.ts"
+    }
+  },
+  "edge": {}
+}

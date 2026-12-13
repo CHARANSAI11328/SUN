@@ -1,0 +1,25 @@
+{
+  "node": {
+    "00b912ca9f9f72401b357124df2b609349f52210d7": {
+      "workers": {
+        "app/profile/page": {
+          "moduleId": 26295,
+          "async": false
+        }
+      },
+      "exportedName": "logout",
+      "filename": "src/lib/auth/actions.ts"
+    },
+    "40a5ffe676f96e68ea3228319faa0de171b561928d": {
+      "workers": {
+        "app/profile/page": {
+          "moduleId": 26295,
+          "async": false
+        }
+      },
+      "exportedName": "saveProfileDetailsAction",
+      "filename": "src/lib/profile/actions.ts"
+    }
+  },
+  "edge": {}
+}

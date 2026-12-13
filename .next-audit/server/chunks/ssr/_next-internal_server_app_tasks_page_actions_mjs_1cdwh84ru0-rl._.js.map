@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 0, "column": 39}, "map": {"version":3,"sources":["../../../../.next-internal/server/app/tasks/page/actions.mjs%20%28server%20actions%20loader%29"],"sourcesContent":["export {createFocusTaskAction as '70a819b63ff98db4e7f70e0d1a25261b1e725f0153'} from 'ACTIONS_MODULE0'\nexport {deleteFocusTaskAction as '40d839ac7597c2b864672123fc240f1eea054ad60a'} from 'ACTIONS_MODULE0'\nexport {toggleFocusTaskAction as '70ea17f4ebe4013bb6d2eedf624f8376de99ae9822'} from 'ACTIONS_MODULE0'\n"],"names":[],"mappings":"AAAA,IAAA,EAAA,EAAA,CAAA,CAAA"}},
+    {"offset": {"line": 0, "column": 208}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}}]
+}

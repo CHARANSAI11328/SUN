@@ -1,0 +1,154 @@
+{
+  "node": {
+    "004f64f8a482af408b76850efb918811f8ecac1eaa": {
+      "workers": {
+        "app/auth/complete/page": {
+          "moduleId": 40949,
+          "async": false
+        },
+        "app/forgot-password/page": {
+          "moduleId": 75636,
+          "async": false
+        },
+        "app/login/page": {
+          "moduleId": 45309,
+          "async": false
+        },
+        "app/reset-password/page": {
+          "moduleId": 57172,
+          "async": false
+        },
+        "app/signup/page": {
+          "moduleId": 79753,
+          "async": false
+        },
+        "app/verify-email/page": {
+          "moduleId": 21194,
+          "async": false
+        }
+      },
+      "filename": "src/lib/auth/actions.ts",
+      "exportedName": "googleSignIn"
+    },
+    "00b912ca9f9f72401b357124df2b609349f52210d7": {
+      "workers": {
+        "app/auth/complete/page": {
+          "moduleId": 40949,
+          "async": false
+        },
+        "app/profile/page": {
+          "moduleId": 26295,
+          "async": false
+        }
+      },
+      "filename": "src/lib/auth/actions.ts",
+      "exportedName": "logout"
+    },
+    "70fae3c7255bfbfc76a88e0bb4576c6d290fb1b4f9": {
+      "workers": {
+        "app/auth/complete/page": {
+          "moduleId": 40949,
+          "async": false
+        },
+        "app/forgot-password/page": {
+          "moduleId": 75636,
+          "async": false
+        },
+        "app/login/page": {
+          "moduleId": 45309,
+          "async": false
+        },
+        "app/reset-password/page": {
+          "moduleId": 57172,
+          "async": false
+        },
+        "app/signup/page": {
+          "moduleId": 79753,
+          "async": false
+        },
+        "app/verify-email/page": {
+          "moduleId": 21194,
+          "async": false
+        }
+      },
+      "filename": "src/lib/auth/actions.ts",
+      "exportedName": "authenticate"
+    },
+    "70a819b63ff98db4e7f70e0d1a25261b1e725f0153": {
+      "workers": {
+        "app/dashboard/page": {
+          "moduleId": 93894,
+          "async": false
+        },
+        "app/sun-ai/page": {
+          "moduleId": 47182,
+          "async": false
+        },
+        "app/tasks/page": {
+          "moduleId": 84616,
+          "async": false
+        }
+      },
+      "filename": "src/lib/dashboard/actions.ts",
+      "exportedName": "createFocusTaskAction"
+    },
+    "40d839ac7597c2b864672123fc240f1eea054ad60a": {
+      "workers": {
+        "app/dashboard/page": {
+          "moduleId": 93894,
+          "async": false
+        },
+        "app/tasks/page": {
+          "moduleId": 84616,
+          "async": false
+        }
+      },
+      "filename": "src/lib/dashboard/actions.ts",
+      "exportedName": "deleteFocusTaskAction"
+    },
+    "70ea17f4ebe4013bb6d2eedf624f8376de99ae9822": {
+      "workers": {
+        "app/dashboard/page": {
+          "moduleId": 93894,
+          "async": false
+        },
+        "app/tasks/page": {
+          "moduleId": 84616,
+          "async": false
+        }
+      },
+      "filename": "src/lib/dashboard/actions.ts",
+      "exportedName": "toggleFocusTaskAction"
+    },
+    "6077e919da8546f52739087a5b3972b3fd2fddf6fd": {
+      "workers": {
+        "app/onboarding/notifications/page": {
+          "moduleId": 78327,
+          "async": false
+        },
+        "app/onboarding/page": {
+          "moduleId": 10086,
+          "async": false
+        },
+        "app/onboarding/timetable/page": {
+          "moduleId": 90398,
+          "async": false
+        }
+      },
+      "filename": "src/lib/onboarding/actions.ts",
+      "exportedName": "saveOnboardingStepAction"
+    },
+    "40a5ffe676f96e68ea3228319faa0de171b561928d": {
+      "workers": {
+        "app/profile/page": {
+          "moduleId": 26295,
+          "async": false
+        }
+      },
+      "filename": "src/lib/profile/actions.ts",
+      "exportedName": "saveProfileDetailsAction"
+    }
+  },
+  "edge": {},
+  "encryptionKey": "8U5DKX1TyW5wrktQIrQDtzfJgqn5jgJui3DQN7o41VI="
+}

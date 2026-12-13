@@ -18,7 +18,17 @@ export async function GET(request: Request) {
 
   const { searchParams } = new URL(request.url);
   const mode = searchParams.get("mode") || "daily";
-  const today = dateInZone(new Date(), "UTC");
+  const { data: studentProfile } = await auth.client
+    .from("student_profiles")
+    .select("timezone")
+    .eq("user_id", auth.user.id)
+    .maybeSingle();
+  const timezone =
+    typeof studentProfile?.timezone === "string" &&
+    studentProfile.timezone.trim()
+      ? studentProfile.timezone.trim()
+      : "UTC";
+  const today = dateInZone(new Date(), timezone);
 
   if (mode === "weekly") {
     const weekStart = searchParams.get("weekStart") ?? today;

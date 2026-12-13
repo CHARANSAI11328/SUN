@@ -11,10 +11,13 @@ export const metadata: Metadata = {
 export default async function OnboardingCompletePage() {
   const { client, user } = await requireUser();
 
-  await client
-    .from("profiles")
-    .update({ onboarding_completed: true })
-    .eq("id", user.id);
+  const { error: completeError } = await client.rpc("complete_light_onboarding");
+  if (completeError) {
+    console.warn(
+      "[onboarding/complete] complete_light_onboarding RPC failed (apply supabase/migrations/202612130001_onboarding_complete_flag.sql if missing):",
+      completeError.message,
+    );
+  }
 
   const [profileRes, studentRes] = await Promise.all([
     client

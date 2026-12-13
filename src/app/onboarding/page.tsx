@@ -8,13 +8,20 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function OnboardingPage() {
-  const { client, user } = await requireUser();
+export default async function OnboardingPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [{ client, user }, params] = await Promise.all([
+    requireUser(),
+    searchParams,
+  ]);
 
   const [profileRes, studentRes] = await Promise.all([
     client
       .from("profiles")
-      .select("full_name")
+      .select("full_name, onboarding_completed")
       .eq("id", user.id)
       .maybeSingle(),
     client
@@ -34,11 +41,28 @@ export default async function OnboardingPage() {
   const preferredLanguage =
     studentRes.data?.preferred_language === "te" ? "te" : "en";
 
+  const from = typeof params.from === "string" ? params.from : undefined;
+  const onboardingCompleted = Boolean(profileRes.data?.onboarding_completed);
+  const backHref =
+    from === "profile"
+      ? "/profile"
+      : onboardingCompleted
+        ? "/dashboard"
+        : "/";
+  const backLabel =
+    from === "profile"
+      ? "Back to Profile"
+      : onboardingCompleted
+        ? "Back to Dashboard"
+        : "Back";
+
   return (
     <Step1PersonalName
       initialFullName={fullName}
       initialPreferredName={preferredName}
       initialLanguage={preferredLanguage}
+      backHref={backHref}
+      backLabel={backLabel}
     />
   );
 }

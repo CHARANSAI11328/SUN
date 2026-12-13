@@ -1,20 +1,33 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 import {
   CalendarDays,
   Check,
+  CheckSquare,
   ChevronLeft,
   Home,
   Settings2,
+  Sparkles,
+  User,
   X,
 } from "lucide-react";
 import { Logo } from "../Logo";
 import { weekdays } from "../../lib/timetable/logic";
 import type { Weekday } from "../../lib/timetable/types";
 
+const mobileNavItems = [
+  { href: "/dashboard", label: "Home", icon: Home },
+  { href: "/timetable", label: "Timetable", icon: CalendarDays },
+  { href: "/sun-ai", label: "Sun AI", icon: Sparkles },
+  { href: "/tasks", label: "Tasks", icon: CheckSquare },
+  { href: "/profile", label: "Profile", icon: User },
+] as const;
+
 export function TimetableShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname() || "/timetable";
   return (
     <div className="tt-shell">
       <header className="tt-brand">
@@ -59,19 +72,22 @@ export function TimetableShell({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
-      <nav className="tt-mobile-nav" aria-label="Timetable navigation">
-        <Link href="/dashboard">
-          <Home size={20} />
-          Home
-        </Link>
-        <Link href="/timetable">
-          <CalendarDays size={20} />
-          Timetable
-        </Link>
-        <Link href="/timetable/manage">
-          <Settings2 size={20} />
-          Manage
-        </Link>
+      <nav className="tt-mobile-nav" aria-label="Main navigation">
+        {mobileNavItems.map(({ href, label, icon: Icon }) => {
+          const isActive =
+            pathname === href || pathname.startsWith(`${href}/`);
+          return (
+            <Link
+              key={href}
+              href={href}
+              className={isActive ? "is-active" : undefined}
+              aria-current={isActive ? "page" : undefined}
+            >
+              <Icon size={20} strokeWidth={isActive ? 2 : 1.9} />
+              <span>{label}</span>
+            </Link>
+          );
+        })}
       </nav>
     </div>
   );

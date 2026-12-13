@@ -13,8 +13,15 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function OnboardingNotificationsPage() {
-  const { client, user } = await requireUser();
+export default async function OnboardingNotificationsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [{ client, user }, params] = await Promise.all([
+    requireUser(),
+    searchParams,
+  ]);
 
   const [settingsRes, prefsRes] = await Promise.all([
     client
@@ -68,12 +75,12 @@ export default async function OnboardingNotificationsPage() {
           globallyEnabled: Boolean(settingsRes.data.globally_enabled),
           quietHoursEnabled: Boolean(settingsRes.data.quiet_hours_enabled),
           quietHoursStart: String(settingsRes.data.quiet_hours_start ?? "22:30").slice(0, 5),
-          quietHoursEnd: String(settingsRes.data.quiet_hours_end ?? "06:30").slice(0, 5),
+          quietHoursEnd: String(settingsRes.data.quiet_hours_end ?? "06:00").slice(0, 5),
           timezone: String(settingsRes.data.timezone ?? "UTC"),
           frequency:
             settingsRes.data.frequency_preferences === "minimal" ||
             settingsRes.data.frequency_preferences === "balanced" ||
-            settingsRes.data.frequency_preferences === "proactive"
+            settingsRes.data.frequency_preferences === "frequent"
               ? settingsRes.data.frequency_preferences
               : "balanced",
         }
@@ -81,5 +88,25 @@ export default async function OnboardingNotificationsPage() {
     categories,
   };
 
-  return <Step2NotificationVibes initialData={initialData} />;
+  const from = typeof params.from === "string" ? params.from : undefined;
+  const backHref =
+    from === "profile"
+      ? "/profile"
+      : from === "dashboard"
+        ? "/dashboard"
+        : "/onboarding";
+  const backLabel =
+    from === "profile"
+      ? "Back to Profile"
+      : from === "dashboard"
+        ? "Back to Dashboard"
+        : "Back to Step 1";
+
+  return (
+    <Step2NotificationVibes
+      initialData={initialData}
+      backHref={backHref}
+      backLabel={backLabel}
+    />
+  );
 }

@@ -1,0 +1,3 @@
+{
+  "/api/timetable/versions/[versionId]/exceptions/route": "app/api/timetable/versions/[versionId]/exceptions/route.js"
+}

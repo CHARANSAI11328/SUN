@@ -2,7 +2,7 @@
 
 **A little sunshine in your everyday life.**
 
-SunLetter is a mobile-first student companion web application and Android wrapper built for personalized academic planning, timetable organization, and daily routine management.
+SunLetter is a mobile-first Progressive Web App (PWA) built for personalized student academic planning, timetable organization, and daily routine management.
 
 - **Live App**: [https://sunletter.vercel.app](https://sunletter.vercel.app)
 
@@ -22,13 +22,13 @@ SunLetter is a mobile-first student companion web application and Android wrappe
 - **Personalized Dashboard (`/dashboard`)**
   - Dynamic time-of-day greeting, Today's Classes summary, Journey Mode shortcuts, Pending tasks checklist, and 5-tab navigation.
 - **SUN AI Study Companion (`/sun-ai`)**
-  - Conversational AI study assistant powered by Gemini (`gemini-2.5-flash`), PDF/text study note extraction, and voice read-aloud (`speechSynthesis`) for commute learning.
+  - Conversational AI study assistant powered by Gemini (`GEMINI_API_KEY` / `gemini-3.5-flash-lite`), PDF/text study note extraction, and voice read-aloud (`speechSynthesis`) for commute learning.
 - **Assignments & Deadlines (`/tasks`)**
   - Track assignments with due dates, subjects, status filters (`All`, `Pending`, `In Progress`, `Completed`), and live stats.
 - **My Profile (`/profile`)**
-  - Private profile photo upload, academic details editor, real progress stats, achievement badges, and Web Push notification setup.
-- **Mobile-First Web + Android Companion**
-  - Responsive layout tailored for mobile and desktop viewports, paired with a Capacitor Android shell (`com.sunletter.app`).
+  - Private profile photo upload, academic details editor, real progress stats, achievement badges, app theme switcher, and Web Push notification setup.
+- **Installable PWA & Web Push**
+  - Standards-compliant Progressive Web App with offline fallback, installable on Android Chrome, iOS Safari, and desktop browsers, with VAPID Web Push notifications.
 
 ---
 
@@ -38,7 +38,7 @@ SunLetter is a mobile-first student companion web application and Android wrappe
 - **Styling & UI**: Tailwind CSS, Lucide Icons, Motion
 - **Backend & Storage**: Supabase (PostgreSQL, Row Level Security, Private Storage)
 - **OCR Engine**: Tesseract.js (client-side Web Worker)
-- **Mobile Shell**: Capacitor (Android)
+- **PWA & Push**: Web App Manifest, Service Worker (`public/sw.js`), Web Push (`web-push`)
 
 ---
 
@@ -57,13 +57,19 @@ npm ci
 
 ### 2. Configure Environment Variables
 
-Copy `.env.example` to `.env.local` and set your Supabase credentials:
+Copy `.env.example` to `.env.local` and set your credentials:
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
 SITE_URL=http://localhost:3000
+GEMINI_API_KEY=your_gemini_api_key
+NEXT_PUBLIC_VAPID_PUBLIC_KEY=your_vapid_public_key
+VAPID_PRIVATE_KEY=your_vapid_private_key
 ```
+
+- `GEMINI_API_KEY` (and optional `GEMINI_MODEL`, defaulting to `gemini-3.5-flash-lite`) enables live SUN AI responses on `/sun-ai`.
+- `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` enable Web Push notifications via `/api/notifications/subscribe` and `/api/notifications/test`.
 
 ### 3. Apply Database Migrations
 
@@ -75,6 +81,7 @@ Run the SQL migrations in `supabase/migrations/` in order via the Supabase CLI o
 4. `202612100002_phase04_timetable.sql`
 5. `202612100003_assignments_fields.sql`
 6. `202612100004_push_subscriptions.sql`
+7. `202612130001_onboarding_complete_flag.sql`
 
 ### 4. Run Locally
 
@@ -95,6 +102,3 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `npm run start` | Serve the production build |
 | `npm run lint` | Run ESLint |
 | `npm run typecheck` | Run TypeScript type checking |
-| `npm run android:sync` | Sync web assets into the Capacitor Android project |
-| `npm run android:apk` | Build the Android debug APK |
-| `npm run android:install` | Install the Android APK onto a connected device |

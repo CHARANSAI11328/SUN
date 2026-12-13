@@ -1,22 +1,127 @@
-:root {
+:root,
+:root[data-theme="lavender"] {
   --lavender: #a58bcb;
   --lavender-deep: #8065a4;
   --sunshine: #f5c979;
   --blush: #e8b9c5;
   --sage: #adc5a3;
   --cream: #fff9ef;
+  --paper: #fffaf4;
+  --ink: #392d4d;
   --text: #302839;
-  --muted: #756b80;
+  --muted: #655973;
+  --plum: #694790;
   --action: #70528f;
   --focus: #543775;
   --radius: 22px;
-  --surface: rgba(255, 255, 255, 0.76);
-  --surface-strong: rgba(255, 255, 255, 0.92);
+  --surface: rgba(255, 255, 255, 0.78);
+  --surface-strong: rgba(255, 255, 255, 0.94);
+  --surface-card: #fffefd;
+  --surface-tint: #faf6fd;
   --border: #d8cce0;
   --border-soft: #eae1f0;
   --lavender-soft: #f2eaf8;
   --sunshine-soft: #fdf4e3;
   --blush-soft: #faeff2;
   --sage-soft: #eef4eb;
+  --nav-active-bg: #ede3f9;
+  --hero-morning: linear-gradient(110deg, #ffeed7, #ffe6e1 55%);
+  --hero-morning-mobile: #fff1df;
+  --tonight-bg: linear-gradient(105deg, #ece4fa, #fff3e7);
+  --accent-grad: linear-gradient(90deg, #9d7ec7 0%, #7d5ea6 100%);
+  --wash:
+    radial-gradient(ellipse at 92% 15%, #efe7fb 0, transparent 49%),
+    radial-gradient(ellipse at 12% 82%, #ffece4 0, transparent 49%),
+    var(--paper);
   --shadow-soft: 0 10px 28px rgba(128, 101, 164, 0.08);
+}
+
+:root[data-theme="blush"] {
+  --lavender: #d6859f;
+  --lavender-deep: #b35b79;
+  --cream: #fff5f7;
+  --paper: #fff8f9;
+  --ink: #422634;
+  --text: #36202b;
+  --muted: #725563;
+  --plum: #9e4362;
+  --action: #933c5a;
+  --focus: #732943;
+  --surface: rgba(255, 255, 255, 0.8);
+  --surface-strong: rgba(255, 255, 255, 0.94);
+  --surface-card: #fffcfd;
+  --surface-tint: #fef5f8;
+  --border: #e7cbd5;
+  --border-soft: #f2dfe6;
+  --lavender-soft: #fcebf1;
+  --nav-active-bg: #fae2eb;
+  --hero-morning: linear-gradient(110deg, #ffe7dc, #fbdde7 55%);
+  --hero-morning-mobile: #ffece8;
+  --tonight-bg: linear-gradient(105deg, #fbe4ec, #fff2ea);
+  --accent-grad: linear-gradient(90deg, #c96b8b 0%, #9e4362 100%);
+  --wash:
+    radial-gradient(ellipse at 92% 15%, #fde2ec 0, transparent 50%),
+    radial-gradient(ellipse at 12% 82%, #fff0e4 0, transparent 50%),
+    var(--paper);
+  --shadow-soft: 0 10px 28px rgba(158, 67, 98, 0.09);
+}
+
+:root[data-theme="sky"] {
+  --lavender: #7aa6dc;
+  --lavender-deep: #4e7db8;
+  --cream: #f4f8fe;
+  --paper: #f7faff;
+  --ink: #21344d;
+  --text: #1c2c42;
+  --muted: #51647d;
+  --plum: #34629a;
+  --action: #2f5b91;
+  --focus: #214470;
+  --surface: rgba(255, 255, 255, 0.82);
+  --surface-strong: rgba(255, 255, 255, 0.95);
+  --surface-card: #fcfdff;
+  --surface-tint: #f3f8fe;
+  --border: #c7d9ef;
+  --border-soft: #dde8f7;
+  --lavender-soft: #e8f1fc;
+  --nav-active-bg: #dfebfa;
+  --hero-morning: linear-gradient(110deg, #e5effd, #e7f6f4 55%);
+  --hero-morning-mobile: #e9f2fc;
+  --tonight-bg: linear-gradient(105deg, #e0ecfc, #eef7f5);
+  --accent-grad: linear-gradient(90deg, #5d8fd0 0%, #34629a 100%);
+  --wash:
+    radial-gradient(ellipse at 92% 15%, #dcebfa 0, transparent 50%),
+    radial-gradient(ellipse at 12% 82%, #e9f5f2 0, transparent 50%),
+    var(--paper);
+  --shadow-soft: 0 10px 28px rgba(52, 98, 154, 0.09);
+}
+
+:root[data-theme="cream"] {
+  --lavender: #d6a45b;
+  --lavender-deep: #ad7932;
+  --cream: #fdf6e7;
+  --paper: #fffaf0;
+  --ink: #3d2e1c;
+  --text: #332617;
+  --muted: #6e5c45;
+  --plum: #8d5d1e;
+  --action: #825418;
+  --focus: #633e0f;
+  --surface: rgba(255, 255, 255, 0.82);
+  --surface-strong: rgba(255, 255, 255, 0.94);
+  --surface-card: #fffdf8;
+  --surface-tint: #fdf7ec;
+  --border: #e6d3b1;
+  --border-soft: #f1e4cb;
+  --lavender-soft: #fbf1de;
+  --nav-active-bg: #f8ebd2;
+  --hero-morning: linear-gradient(110deg, #fde9c5, #fbe2d5 55%);
+  --hero-morning-mobile: #fdf0d8;
+  --tonight-bg: linear-gradient(105deg, #faebd0, #fff4e4);
+  --accent-grad: linear-gradient(90deg, #c28d42 0%, #8d5d1e 100%);
+  --wash:
+    radial-gradient(ellipse at 92% 15%, #fcecc8 0, transparent 50%),
+    radial-gradient(ellipse at 12% 82%, #f9e4d4 0, transparent 50%),
+    var(--paper);
+  --shadow-soft: 0 10px 28px rgba(141, 93, 30, 0.09);
 }

@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 0, "column": 39}, "map": {"version":3,"sources":["../../../../src/app/timetable/error.tsx"],"sourcesContent":["\"use client\";\nimport { StatePanel } from \"../../components/timetable/Primitives\";\nexport default function ErrorPage({ reset }: { reset: () => void }) {\n  return (\n    <StatePanel\n      kind=\"error\"\n      title=\"We couldn't open your timetable\"\n      message=\"The connection may be unavailable. Try again in a moment.\"\n    >\n      <button className=\"tt-button\" onClick={reset}>\n        Try again\n      </button>\n    </StatePanel>\n  );\n}\n"],"names":["ErrorPage","reset","kind","title","message","className","onClick"],"mappings":"iBACA,EAAA,EAAA,CAAA,CAAA,uBACe,SAASA,AAAU,OAAEC,CAAK,CAAyB,EAChE,MACE,CAAA,EAAA,EAAA,GAAA,EAAC,EAAA,UAAU,CAAA,CACTC,KAAK,QACLC,MAAM,kCACNC,QAAQ,qEAER,CAAA,EAAA,EAAA,GAAA,EAAC,SAAA,CAAOC,UAAU,YAAYC,QAASL,WAAO,eAKpD"}},
+    {"offset": {"line": 0, "column": 345}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}}]
+}

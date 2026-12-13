@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 import type { Metadata } from "next";
 import { requireUser } from "../../lib/auth/server";
 import { getMorningTimetableSummary } from "../../lib/timetable/dashboardQueries";
-import { SunAIClient } from "../../components/sun-ai/SunAIClient";
+import { SunAIClient, type SunAIInitialMode } from "../../components/sun-ai/SunAIClient";
 import type { FocusTaskRow } from "../../lib/dashboard/actions";
 
 export const metadata: Metadata = {
@@ -10,8 +10,36 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function SunAIPage() {
-  const { client, user } = await requireUser();
+const VALID_INITIAL_MODES = new Set<SunAIInitialMode>([
+  "learn",
+  "summary",
+  "doubt",
+  "revise",
+  "flashcards",
+  "explain",
+]);
+
+function resolveInitialMode(
+  raw: string | string[] | undefined,
+): SunAIInitialMode {
+  const val = (Array.isArray(raw) ? raw[0] : raw ?? "").trim().toLowerCase();
+  if (val === "summarize") return "summary";
+  return VALID_INITIAL_MODES.has(val as SunAIInitialMode)
+    ? (val as SunAIInitialMode)
+    : "learn";
+}
+
+export default async function SunAIPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const [resolvedParams, { client, user }] = await Promise.all([
+    searchParams,
+    requireUser(),
+  ]);
+
+  const initialMode = resolveInitialMode(resolvedParams?.mode);
 
   const [studentRes, subjectsRes, tasksRes, morning] = await Promise.all([
     client
@@ -59,6 +87,7 @@ export default async function SunAIPage() {
       subjects={subjects}
       todayTopics={todayTopics}
       initialLatestTask={((tasksRes.data ?? [])[0] as FocusTaskRow) ?? null}
+      initialMode={initialMode}
     />
   );
 }

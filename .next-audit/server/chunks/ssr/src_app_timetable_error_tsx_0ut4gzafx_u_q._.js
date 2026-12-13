@@ -1,0 +1,3 @@
+module.exports=[24608,a=>{"use strict";var b=a.i(87924),c=a.i(1388);a.s(["default",0,function({reset:a}){return(0,b.jsx)(c.StatePanel,{kind:"error",title:"We couldn't open your timetable",message:"The connection may be unavailable. Try again in a moment.",children:(0,b.jsx)("button",{className:"tt-button",onClick:a,children:"Try again"})})}])}];
+
+//# sourceMappingURL=src_app_timetable_error_tsx_0ut4gzafx_u_q._.js.map

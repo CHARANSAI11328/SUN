@@ -1,0 +1,373 @@
+{
+  "version": 3,
+  "pages404": true,
+  "appType": "app",
+  "caseSensitive": false,
+  "basePath": "",
+  "redirects": [
+    {
+      "source": "/:path+/",
+      "destination": "/:path+",
+      "internal": true,
+      "priority": true,
+      "statusCode": 308,
+      "regex": "^(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))/$"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ],
+      "regex": "^(?:/(.*))(?:/)?$"
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/javascript; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        },
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/"
+        }
+      ],
+      "regex": "^/sw\\.js(?:/)?$"
+    }
+  ],
+  "onMatchHeaders": [],
+  "rewrites": {
+    "beforeFiles": [],
+    "afterFiles": [],
+    "fallback": []
+  },
+  "dynamicRoutes": [
+    {
+      "page": "/api/timetable/classes/[entryId]",
+      "regex": "^/api/timetable/classes/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPentryId": "nxtPentryId"
+      },
+      "namedRegex": "^/api/timetable/classes/(?<nxtPentryId>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/timetable/extractions/[jobId]",
+      "regex": "^/api/timetable/extractions/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPjobId": "nxtPjobId"
+      },
+      "namedRegex": "^/api/timetable/extractions/(?<nxtPjobId>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/timetable/extractions/[jobId]/cancel",
+      "regex": "^/api/timetable/extractions/([^/]+?)/cancel(?:/)?$",
+      "routeKeys": {
+        "nxtPjobId": "nxtPjobId"
+      },
+      "namedRegex": "^/api/timetable/extractions/(?<nxtPjobId>[^/]+?)/cancel(?:/)?$"
+    },
+    {
+      "page": "/api/timetable/versions/[versionId]",
+      "regex": "^/api/timetable/versions/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPversionId": "nxtPversionId"
+      },
+      "namedRegex": "^/api/timetable/versions/(?<nxtPversionId>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/timetable/versions/[versionId]/classes",
+      "regex": "^/api/timetable/versions/([^/]+?)/classes(?:/)?$",
+      "routeKeys": {
+        "nxtPversionId": "nxtPversionId"
+      },
+      "namedRegex": "^/api/timetable/versions/(?<nxtPversionId>[^/]+?)/classes(?:/)?$"
+    },
+    {
+      "page": "/api/timetable/versions/[versionId]/exceptions",
+      "regex": "^/api/timetable/versions/([^/]+?)/exceptions(?:/)?$",
+      "routeKeys": {
+        "nxtPversionId": "nxtPversionId"
+      },
+      "namedRegex": "^/api/timetable/versions/(?<nxtPversionId>[^/]+?)/exceptions(?:/)?$"
+    }
+  ],
+  "staticRoutes": [
+    {
+      "page": "/",
+      "regex": "^/(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/(?:/)?$"
+    },
+    {
+      "page": "/_global-error",
+      "regex": "^/_global\\-error(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_global\\-error(?:/)?$"
+    },
+    {
+      "page": "/_not-found",
+      "regex": "^/_not\\-found(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_not\\-found(?:/)?$"
+    },
+    {
+      "page": "/api/notifications/subscribe",
+      "regex": "^/api/notifications/subscribe(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/notifications/subscribe(?:/)?$"
+    },
+    {
+      "page": "/api/notifications/test",
+      "regex": "^/api/notifications/test(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/notifications/test(?:/)?$"
+    },
+    {
+      "page": "/api/onboarding/avatar",
+      "regex": "^/api/onboarding/avatar(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/onboarding/avatar(?:/)?$"
+    },
+    {
+      "page": "/api/sun-ai/chat",
+      "regex": "^/api/sun\\-ai/chat(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/sun\\-ai/chat(?:/)?$"
+    },
+    {
+      "page": "/api/sun-ai/parse-pdf",
+      "regex": "^/api/sun\\-ai/parse\\-pdf(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/sun\\-ai/parse\\-pdf(?:/)?$"
+    },
+    {
+      "page": "/api/timetable/extractions",
+      "regex": "^/api/timetable/extractions(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/timetable/extractions(?:/)?$"
+    },
+    {
+      "page": "/api/timetable/images",
+      "regex": "^/api/timetable/images(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/timetable/images(?:/)?$"
+    },
+    {
+      "page": "/api/timetable/schedule",
+      "regex": "^/api/timetable/schedule(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/timetable/schedule(?:/)?$"
+    },
+    {
+      "page": "/api/timetable/versions",
+      "regex": "^/api/timetable/versions(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/timetable/versions(?:/)?$"
+    },
+    {
+      "page": "/api/token",
+      "regex": "^/api/token(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/token(?:/)?$"
+    },
+    {
+      "page": "/auth/callback",
+      "regex": "^/auth/callback(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/auth/callback(?:/)?$"
+    },
+    {
+      "page": "/auth/complete",
+      "regex": "^/auth/complete(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/auth/complete(?:/)?$"
+    },
+    {
+      "page": "/dashboard",
+      "regex": "^/dashboard(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard(?:/)?$"
+    },
+    {
+      "page": "/forgot-password",
+      "regex": "^/forgot\\-password(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/forgot\\-password(?:/)?$"
+    },
+    {
+      "page": "/login",
+      "regex": "^/login(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/login(?:/)?$"
+    },
+    {
+      "page": "/manifest.webmanifest",
+      "regex": "^/manifest\\.webmanifest(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/manifest\\.webmanifest(?:/)?$"
+    },
+    {
+      "page": "/offline",
+      "regex": "^/offline(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/offline(?:/)?$"
+    },
+    {
+      "page": "/onboarding",
+      "regex": "^/onboarding(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/onboarding(?:/)?$"
+    },
+    {
+      "page": "/onboarding/complete",
+      "regex": "^/onboarding/complete(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/onboarding/complete(?:/)?$"
+    },
+    {
+      "page": "/onboarding/confirm",
+      "regex": "^/onboarding/confirm(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/onboarding/confirm(?:/)?$"
+    },
+    {
+      "page": "/onboarding/notifications",
+      "regex": "^/onboarding/notifications(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/onboarding/notifications(?:/)?$"
+    },
+    {
+      "page": "/onboarding/timetable",
+      "regex": "^/onboarding/timetable(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/onboarding/timetable(?:/)?$"
+    },
+    {
+      "page": "/profile",
+      "regex": "^/profile(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/profile(?:/)?$"
+    },
+    {
+      "page": "/reset-password",
+      "regex": "^/reset\\-password(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/reset\\-password(?:/)?$"
+    },
+    {
+      "page": "/signup",
+      "regex": "^/signup(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/signup(?:/)?$"
+    },
+    {
+      "page": "/sun-ai",
+      "regex": "^/sun\\-ai(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/sun\\-ai(?:/)?$"
+    },
+    {
+      "page": "/tasks",
+      "regex": "^/tasks(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/tasks(?:/)?$"
+    },
+    {
+      "page": "/timetable",
+      "regex": "^/timetable(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/timetable(?:/)?$"
+    },
+    {
+      "page": "/timetable/confirmation",
+      "regex": "^/timetable/confirmation(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/timetable/confirmation(?:/)?$"
+    },
+    {
+      "page": "/timetable/edit",
+      "regex": "^/timetable/edit(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/timetable/edit(?:/)?$"
+    },
+    {
+      "page": "/timetable/manage",
+      "regex": "^/timetable/manage(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/timetable/manage(?:/)?$"
+    },
+    {
+      "page": "/timetable/manual",
+      "regex": "^/timetable/manual(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/timetable/manual(?:/)?$"
+    },
+    {
+      "page": "/timetable/prepare",
+      "regex": "^/timetable/prepare(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/timetable/prepare(?:/)?$"
+    },
+    {
+      "page": "/timetable/processing",
+      "regex": "^/timetable/processing(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/timetable/processing(?:/)?$"
+    },
+    {
+      "page": "/timetable/review",
+      "regex": "^/timetable/review(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/timetable/review(?:/)?$"
+    },
+    {
+      "page": "/timetable/setup",
+      "regex": "^/timetable/setup(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/timetable/setup(?:/)?$"
+    },
+    {
+      "page": "/timetable/upload",
+      "regex": "^/timetable/upload(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/timetable/upload(?:/)?$"
+    },
+    {
+      "page": "/verify-email",
+      "regex": "^/verify\\-email(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/verify\\-email(?:/)?$"
+    }
+  ],
+  "dataRoutes": [],
+  "rsc": {
+    "header": "rsc",
+    "varyHeader": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+    "prefetchHeader": "next-router-prefetch",
+    "didPostponeHeader": "x-nextjs-postponed",
+    "contentTypeHeader": "text/x-component",
+    "suffix": ".rsc",
+    "prefetchSegmentHeader": "next-router-segment-prefetch",
+    "prefetchSegmentSuffix": ".segment.rsc",
+    "prefetchSegmentDirSuffix": ".segments",
+    "clientParamParsing": false,
+    "dynamicRSCPrerender": false
+  },
+  "rewriteHeaders": {
+    "pathHeader": "x-nextjs-rewritten-path",
+    "queryHeader": "x-nextjs-rewritten-query"
+  }
+}

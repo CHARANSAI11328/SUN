@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -15,7 +15,8 @@ import {
   Flame,
   Home,
   Laptop,
-  MoreHorizontal,
+  Pause,
+  Play,
   Plus,
   Sparkles,
   Trash2,
@@ -80,11 +81,23 @@ export function TasksClient({
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [subjectName, setSubjectName] = useState(subjects[0] ?? "");
+  const [subjectName, setSubjectName] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [status, setStatus] = useState<"pending" | "in_progress">("pending");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
+
+  useEffect(() => {
+    if (!modalOpen) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" && !saving) {
+        setModalOpen(false);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [modalOpen, saving]);
 
   async function handleAdd(event: FormEvent) {
     event.preventDefault();
@@ -112,6 +125,7 @@ export function TasksClient({
     setTasks((prev) => [res.task!, ...prev]);
     setTitle("");
     setDescription("");
+    setSubjectName("");
     setDueDate("");
     setStatus("pending");
     setSaving(false);
@@ -119,6 +133,7 @@ export function TasksClient({
   }
 
   async function handleToggle(task: FocusTaskRow) {
+    setActionError("");
     const nextDone = !task.completed;
     const nextStatus: AssignmentStatus = nextDone ? "completed" : "pending";
     const nextCompletedAt = nextDone ? new Date().toISOString() : null;
@@ -139,14 +154,44 @@ export function TasksClient({
     const res = await toggleFocusTaskAction(task.id, nextDone, nextStatus);
     if (!res.ok) {
       setTasks((prev) => prev.map((t) => (t.id === task.id ? task : t)));
+      setActionError(res.error || "Could not update assignment.");
+    }
+  }
+
+  async function handleStatusToggle(task: FocusTaskRow) {
+    setActionError("");
+    const nextStatus: AssignmentStatus =
+      task.status === "in_progress" ? "pending" : "in_progress";
+
+    setTasks((prev) =>
+      prev.map((t) =>
+        t.id === task.id
+          ? {
+              ...t,
+              completed: false,
+              status: nextStatus,
+              completed_at: null,
+            }
+          : t,
+      ),
+    );
+
+    const res = await toggleFocusTaskAction(task.id, false, nextStatus);
+    if (!res.ok) {
+      setTasks((prev) => prev.map((t) => (t.id === task.id ? task : t)));
+      setActionError(res.error || "Could not update assignment status.");
     }
   }
 
   async function handleDelete(taskId: string) {
+    setActionError("");
     const previous = tasks;
     setTasks((prev) => prev.filter((t) => t.id !== taskId));
     const res = await deleteFocusTaskAction(taskId);
-    if (!res.ok) setTasks(previous);
+    if (!res.ok) {
+      setTasks(previous);
+      setActionError(res.error || "Could not delete assignment.");
+    }
   }
 
   const totalCount = tasks.length;
@@ -160,6 +205,10 @@ export function TasksClient({
     const diff = daysUntil(t.due_date, todayIso);
     return diff !== null && diff <= 4;
   });
+  const upcomingAllCount = openTasks.filter((t) => {
+    const diff = daysUntil(t.due_date, todayIso);
+    return diff === null || diff > 4;
+  }).length;
   const thisWeekCount = openTasks.filter((t) => {
     const diff = daysUntil(t.due_date, todayIso);
     return diff !== null && diff >= 0 && diff <= 7;
@@ -213,7 +262,7 @@ export function TasksClient({
             className="dash-circle-btn"
             aria-label="Timetable"
           >
-            <MoreHorizontal size={19} strokeWidth={1.9} />
+            <CalendarDays size={19} strokeWidth={1.9} />
           </Link>
         </header>
 
@@ -291,6 +340,19 @@ export function TasksClient({
           </div>
         </section>
 
+        {actionError ? (
+          <div className="tasks-error-banner" role="alert">
+            <span>{actionError}</span>
+            <button
+              type="button"
+              onClick={() => setActionError("")}
+              aria-label="Dismiss error"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        ) : null}
+
         <div className="assignment-lists">
           {filter !== "completed" && dueSoonList.length > 0 ? (
             <section className="dash-card tasks-section" aria-label="Due Soon">
@@ -299,17 +361,20 @@ export function TasksClient({
                   <Flame size={18} className="tasks-flame" aria-hidden="true" />
                   <span>Due Soon</span>
                 </h2>
-                <button
-                  type="button"
-                  className="tt-pill-link"
-                  onClick={() => setFilter("all")}
-                >
-                  View All →
-                </button>
+                {filter !== "all" ? (
+                  <button
+                    type="button"
+                    className="tt-pill-link"
+                    onClick={() => setFilter("all")}
+                  >
+                    Show all ({dueSoonTasks.length})
+                  </button>
+                ) : null}
               </div>
               <div className="tasks-list">
                 {dueSoonList.map((task) => {
                   const diff = daysUntil(task.due_date, todayIso);
+                  const inProgress = task.status === "in_progress";
                   return (
                     <article key={task.id} className="tasks-item is-due">
                       <span
@@ -321,11 +386,18 @@ export function TasksClient({
                       <div className="tasks-item-body">
                         <h3>{task.title}</h3>
                         {task.description ? <p>{task.description}</p> : null}
-                        {task.subject_name ? (
-                          <span className="tasks-subject-pill">
-                            {task.subject_name}
-                          </span>
-                        ) : null}
+                        <div className="tasks-item-pills">
+                          {task.subject_name ? (
+                            <span className="tasks-subject-pill">
+                              {task.subject_name}
+                            </span>
+                          ) : null}
+                          {inProgress ? (
+                            <span className="tasks-progress-pill">
+                              In Progress
+                            </span>
+                          ) : null}
+                        </div>
                       </div>
                       <div className="tasks-item-meta">
                         <span className="tasks-due-date">
@@ -342,12 +414,50 @@ export function TasksClient({
                           </span>
                         ) : null}
                       </div>
-                      <button
-                        type="button"
-                        className="tasks-check-circle"
-                        onClick={() => handleToggle(task)}
-                        aria-label={`Mark ${task.title} completed`}
-                      />
+                      <div className="tasks-item-actions">
+                        <button
+                          type="button"
+                          className={
+                            inProgress
+                              ? "tasks-status-btn is-running"
+                              : "tasks-status-btn"
+                          }
+                          onClick={() => handleStatusToggle(task)}
+                          aria-label={
+                            inProgress
+                              ? `Pause ${task.title}`
+                              : `Start ${task.title}`
+                          }
+                        >
+                          {inProgress ? (
+                            <>
+                              <Pause size={13} aria-hidden="true" />
+                              <span>Pause</span>
+                            </>
+                          ) : (
+                            <>
+                              <Play size={13} aria-hidden="true" />
+                              <span>Start</span>
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          className="tasks-check-circle"
+                          onClick={() => handleToggle(task)}
+                          aria-label={`Mark ${task.title} completed`}
+                        >
+                          <span className="tasks-check-dot" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          className="dash-task-del"
+                          onClick={() => handleDelete(task.id)}
+                          aria-label={`Delete ${task.title}`}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
                     </article>
                   );
                 })}
@@ -356,25 +466,29 @@ export function TasksClient({
           ) : null}
 
           {/* Upcoming Section */}
-          {filter !== "completed" ? (
+          {filter !== "completed" &&
+          (upcomingList.length > 0 || dueSoonList.length === 0) ? (
             <section className="dash-card tasks-section" aria-label="Upcoming">
               <div className="dash-card-head">
                 <h2 className="dash-card-title">
                   <BookOpen size={18} aria-hidden="true" />
                   <span>Upcoming</span>
                 </h2>
-                <button
-                  type="button"
-                  className="tt-pill-link"
-                  onClick={() => setFilter("all")}
-                >
-                  View All →
-                </button>
+                {filter !== "all" ? (
+                  <button
+                    type="button"
+                    className="tt-pill-link"
+                    onClick={() => setFilter("all")}
+                  >
+                    Show all ({upcomingAllCount})
+                  </button>
+                ) : null}
               </div>
               {upcomingList.length > 0 ? (
                 <div className="tasks-list">
                   {upcomingList.map((task) => {
                     const diff = daysUntil(task.due_date, todayIso);
+                    const inProgress = task.status === "in_progress";
                     return (
                       <article key={task.id} className="tasks-item">
                         <span className="tasks-item-icon" aria-hidden="true">
@@ -383,11 +497,18 @@ export function TasksClient({
                         <div className="tasks-item-body">
                           <h3>{task.title}</h3>
                           {task.description ? <p>{task.description}</p> : null}
-                          {task.subject_name ? (
-                            <span className="tasks-subject-pill">
-                              {task.subject_name}
-                            </span>
-                          ) : null}
+                          <div className="tasks-item-pills">
+                            {task.subject_name ? (
+                              <span className="tasks-subject-pill">
+                                {task.subject_name}
+                              </span>
+                            ) : null}
+                            {inProgress ? (
+                              <span className="tasks-progress-pill">
+                                In Progress
+                              </span>
+                            ) : null}
+                          </div>
                         </div>
                         <div className="tasks-item-meta">
                           <span className="tasks-due-date">
@@ -400,24 +521,62 @@ export function TasksClient({
                             </span>
                           ) : null}
                         </div>
-                        <button
-                          type="button"
-                          className="tasks-check-circle"
-                          onClick={() => handleToggle(task)}
-                          aria-label={`Mark ${task.title} completed`}
-                        />
+                        <div className="tasks-item-actions">
+                          <button
+                            type="button"
+                            className={
+                              inProgress
+                                ? "tasks-status-btn is-running"
+                                : "tasks-status-btn"
+                            }
+                            onClick={() => handleStatusToggle(task)}
+                            aria-label={
+                              inProgress
+                                ? `Pause ${task.title}`
+                                : `Start ${task.title}`
+                            }
+                          >
+                            {inProgress ? (
+                              <>
+                                <Pause size={13} aria-hidden="true" />
+                                <span>Pause</span>
+                              </>
+                            ) : (
+                              <>
+                                <Play size={13} aria-hidden="true" />
+                                <span>Start</span>
+                              </>
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            className="tasks-check-circle"
+                            onClick={() => handleToggle(task)}
+                            aria-label={`Mark ${task.title} completed`}
+                          >
+                            <span className="tasks-check-dot" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            className="dash-task-del"
+                            onClick={() => handleDelete(task.id)}
+                            aria-label={`Delete ${task.title}`}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
                       </article>
                     );
                   })}
                 </div>
-              ) : dueSoonList.length === 0 ? (
+              ) : (
                 <div className="dash-empty-box">
                   <p>
                     No upcoming assignments. Use Add Assignment to plan your
                     next deadline.
                   </p>
                 </div>
-              ) : null}
+              )}
             </section>
           ) : null}
 
@@ -434,13 +593,15 @@ export function TasksClient({
                   />
                   <span>Completed</span>
                 </h2>
-                <button
-                  type="button"
-                  className="tt-pill-link"
-                  onClick={() => setFilter("completed")}
-                >
-                  View All →
-                </button>
+                {filter !== "completed" ? (
+                  <button
+                    type="button"
+                    className="tt-pill-link"
+                    onClick={() => setFilter("completed")}
+                  >
+                    Show completed ({completedTasks.length})
+                  </button>
+                ) : null}
               </div>
               <div className="tasks-list">
                 {completedTasks.map((task) => (
@@ -506,6 +667,11 @@ export function TasksClient({
           role="dialog"
           aria-modal="true"
           aria-label="Add Assignment"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !saving) {
+              setModalOpen(false);
+            }
+          }}
         >
           <form className="tasks-modal" onSubmit={handleAdd}>
             <div className="tasks-modal-head">

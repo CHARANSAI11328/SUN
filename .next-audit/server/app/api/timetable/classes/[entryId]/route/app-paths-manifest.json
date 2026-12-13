@@ -1,0 +1,3 @@
+{
+  "/api/timetable/classes/[entryId]/route": "app/api/timetable/classes/[entryId]/route.js"
+}
