@@ -17,6 +17,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
           width={1122}
           height={1402}
           sizes="45vw"
+          loading="eager"
         />
       </aside>
       <section className="auth-panel">

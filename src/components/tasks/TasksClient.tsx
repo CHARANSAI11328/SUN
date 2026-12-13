@@ -235,7 +235,7 @@ export function TasksClient({
           </div>
           <div className="tasks-hero-art">
             <Image
-              src="/assets/all-set-desk-banner.jpg"
+              src="/assets/study-planner-latte.webp"
               width={240}
               height={140}
               alt=""
@@ -291,91 +291,32 @@ export function TasksClient({
           </div>
         </section>
 
-        {/* Due Soon Section */}
-        {filter !== "completed" && dueSoonList.length > 0 ? (
-          <section className="dash-card tasks-section" aria-label="Due Soon">
-            <div className="dash-card-head">
-              <h2 className="dash-card-title">
-                <Flame size={18} className="tasks-flame" aria-hidden="true" />
-                <span>Due Soon</span>
-              </h2>
-              <button
-                type="button"
-                className="tt-pill-link"
-                onClick={() => setFilter("all")}
-              >
-                View All →
-              </button>
-            </div>
-            <div className="tasks-list">
-              {dueSoonList.map((task) => {
-                const diff = daysUntil(task.due_date, todayIso);
-                return (
-                  <article key={task.id} className="tasks-item is-due">
-                    <span className="tasks-item-icon is-due" aria-hidden="true">
-                      <Laptop size={18} />
-                    </span>
-                    <div className="tasks-item-body">
-                      <h3>{task.title}</h3>
-                      {task.description ? <p>{task.description}</p> : null}
-                      {task.subject_name ? (
-                        <span className="tasks-subject-pill">
-                          {task.subject_name}
-                        </span>
-                      ) : null}
-                    </div>
-                    <div className="tasks-item-meta">
-                      <span className="tasks-due-date">
-                        <Calendar size={12} aria-hidden="true" />
-                        {formatDueDate(task.due_date)}
-                      </span>
-                      {diff !== null ? (
-                        <span className="tasks-days-left is-urgent">
-                          {diff < 0
-                            ? `${Math.abs(diff)}d overdue`
-                            : diff === 0
-                              ? "Due today"
-                              : `${diff} ${diff === 1 ? "day" : "days"} left`}
-                        </span>
-                      ) : null}
-                    </div>
-                    <button
-                      type="button"
-                      className="tasks-check-circle"
-                      onClick={() => handleToggle(task)}
-                      aria-label={`Mark ${task.title} completed`}
-                    />
-                  </article>
-                );
-              })}
-            </div>
-          </section>
-        ) : null}
-
-        {/* Upcoming Section */}
-        {filter !== "completed" ? (
-          <section className="dash-card tasks-section" aria-label="Upcoming">
-            <div className="dash-card-head">
-              <h2 className="dash-card-title">
-                <BookOpen size={18} aria-hidden="true" />
-                <span>Upcoming</span>
-              </h2>
-              <button
-                type="button"
-                className="tt-pill-link"
-                onClick={() => setFilter("all")}
-              >
-                View All →
-              </button>
-            </div>
-            {upcomingList.length > 0 ? (
+        <div className="assignment-lists">
+          {filter !== "completed" && dueSoonList.length > 0 ? (
+            <section className="dash-card tasks-section" aria-label="Due Soon">
+              <div className="dash-card-head">
+                <h2 className="dash-card-title">
+                  <Flame size={18} className="tasks-flame" aria-hidden="true" />
+                  <span>Due Soon</span>
+                </h2>
+                <button
+                  type="button"
+                  className="tt-pill-link"
+                  onClick={() => setFilter("all")}
+                >
+                  View All →
+                </button>
+              </div>
               <div className="tasks-list">
-                {upcomingList.map((task) => {
+                {dueSoonList.map((task) => {
                   const diff = daysUntil(task.due_date, todayIso);
                   return (
-                    <article key={task.id} className="tasks-item">
-                      <span className="tasks-item-icon" aria-hidden="true">
-                        <BookOpen size={18} />
+                    <article key={task.id} className="tasks-item is-due">
+                      <span
+                        className="tasks-item-icon is-due"
+                        aria-hidden="true"
+                      >
+                        <Laptop size={18} />
                       </span>
                       <div className="tasks-item-body">
                         <h3>{task.title}</h3>
@@ -392,8 +333,12 @@ export function TasksClient({
                           {formatDueDate(task.due_date)}
                         </span>
                         {diff !== null ? (
-                          <span className="tasks-days-left">
-                            {diff} {diff === 1 ? "day" : "days"} left
+                          <span className="tasks-days-left is-urgent">
+                            {diff < 0
+                              ? `${Math.abs(diff)}d overdue`
+                              : diff === 0
+                                ? "Due today"
+                                : `${diff} ${diff === 1 ? "day" : "days"} left`}
                           </span>
                         ) : null}
                       </div>
@@ -407,80 +352,141 @@ export function TasksClient({
                   );
                 })}
               </div>
-            ) : dueSoonList.length === 0 ? (
-              <div className="dash-empty-box">
-                <p>No pending assignments right now. Tap + Add Assignment below.</p>
+            </section>
+          ) : null}
+
+          {/* Upcoming Section */}
+          {filter !== "completed" ? (
+            <section className="dash-card tasks-section" aria-label="Upcoming">
+              <div className="dash-card-head">
+                <h2 className="dash-card-title">
+                  <BookOpen size={18} aria-hidden="true" />
+                  <span>Upcoming</span>
+                </h2>
+                <button
+                  type="button"
+                  className="tt-pill-link"
+                  onClick={() => setFilter("all")}
+                >
+                  View All →
+                </button>
               </div>
-            ) : null}
-          </section>
-        ) : null}
+              {upcomingList.length > 0 ? (
+                <div className="tasks-list">
+                  {upcomingList.map((task) => {
+                    const diff = daysUntil(task.due_date, todayIso);
+                    return (
+                      <article key={task.id} className="tasks-item">
+                        <span className="tasks-item-icon" aria-hidden="true">
+                          <BookOpen size={18} />
+                        </span>
+                        <div className="tasks-item-body">
+                          <h3>{task.title}</h3>
+                          {task.description ? <p>{task.description}</p> : null}
+                          {task.subject_name ? (
+                            <span className="tasks-subject-pill">
+                              {task.subject_name}
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="tasks-item-meta">
+                          <span className="tasks-due-date">
+                            <Calendar size={12} aria-hidden="true" />
+                            {formatDueDate(task.due_date)}
+                          </span>
+                          {diff !== null ? (
+                            <span className="tasks-days-left">
+                              {diff} {diff === 1 ? "day" : "days"} left
+                            </span>
+                          ) : null}
+                        </div>
+                        <button
+                          type="button"
+                          className="tasks-check-circle"
+                          onClick={() => handleToggle(task)}
+                          aria-label={`Mark ${task.title} completed`}
+                        />
+                      </article>
+                    );
+                  })}
+                </div>
+              ) : dueSoonList.length === 0 ? (
+                <div className="dash-empty-box">
+                  <p>
+                    No upcoming assignments. Use Add Assignment to plan your
+                    next deadline.
+                  </p>
+                </div>
+              ) : null}
+            </section>
+          ) : null}
 
-        {/* Completed Section */}
-        {(filter === "all" || filter === "completed") &&
-        completedTasks.length > 0 ? (
-          <section className="dash-card tasks-section" aria-label="Completed">
-            <div className="dash-card-head">
-              <h2 className="dash-card-title">
-                <CheckCircle2
-                  size={18}
-                  className="tasks-green"
-                  aria-hidden="true"
-                />
-                <span>Completed</span>
-              </h2>
-              <button
-                type="button"
-                className="tt-pill-link"
-                onClick={() => setFilter("completed")}
-              >
-                View All →
-              </button>
-            </div>
-            <div className="tasks-list">
-              {completedTasks.map((task) => (
-                <article key={task.id} className="tasks-item is-completed">
-                  <span
-                    className="tasks-item-icon is-done"
+          {/* Completed Section */}
+          {(filter === "all" || filter === "completed") &&
+          completedTasks.length > 0 ? (
+            <section className="dash-card tasks-section" aria-label="Completed">
+              <div className="dash-card-head">
+                <h2 className="dash-card-title">
+                  <CheckCircle2
+                    size={18}
+                    className="tasks-green"
                     aria-hidden="true"
-                  >
-                    <FileText size={18} />
-                  </span>
-                  <div className="tasks-item-body">
-                    <h3>{task.title}</h3>
-                    {task.description ? <p>{task.description}</p> : null}
-                    {task.subject_name ? (
-                      <span className="tasks-subject-pill">
-                        {task.subject_name}
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className="tasks-completed-meta">
-                    <button
-                      type="button"
-                      className="tasks-done-pill"
-                      onClick={() => handleToggle(task)}
-                      aria-label={`Reopen ${task.title}`}
+                  />
+                  <span>Completed</span>
+                </h2>
+                <button
+                  type="button"
+                  className="tt-pill-link"
+                  onClick={() => setFilter("completed")}
+                >
+                  View All →
+                </button>
+              </div>
+              <div className="tasks-list">
+                {completedTasks.map((task) => (
+                  <article key={task.id} className="tasks-item is-completed">
+                    <span
+                      className="tasks-item-icon is-done"
+                      aria-hidden="true"
                     >
-                      <span className="tasks-done-dot">
-                        <Check size={11} strokeWidth={3} />
-                      </span>
-                      <span>{formatCompletedDate(task.completed_at)}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="dash-task-del"
-                      onClick={() => handleDelete(task.id)}
-                      aria-label={`Delete ${task.title}`}
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-        ) : null}
-
+                      <FileText size={18} />
+                    </span>
+                    <div className="tasks-item-body">
+                      <h3>{task.title}</h3>
+                      {task.description ? <p>{task.description}</p> : null}
+                      {task.subject_name ? (
+                        <span className="tasks-subject-pill">
+                          {task.subject_name}
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="tasks-completed-meta">
+                      <button
+                        type="button"
+                        className="tasks-done-pill"
+                        onClick={() => handleToggle(task)}
+                        aria-label={`Reopen ${task.title}`}
+                      >
+                        <span className="tasks-done-dot">
+                          <Check size={11} strokeWidth={3} />
+                        </span>
+                        <span>{formatCompletedDate(task.completed_at)}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="dash-task-del"
+                        onClick={() => handleDelete(task.id)}
+                        aria-label={`Delete ${task.title}`}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          ) : null}
+        </div>
         <div className="tasks-fab-row">
           <button
             type="button"

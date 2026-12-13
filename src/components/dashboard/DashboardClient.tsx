@@ -107,7 +107,7 @@ export function DashboardClient({
   const pendingCount = tasks.filter((t) => !t.completed).length;
 
   return (
-    <main id="main" className="dash-shell">
+    <main id="main" className="dash-shell home-shell">
       <Image
         className="ob1-botanical-tr"
         src="/assets/botanical.webp"
@@ -154,34 +154,34 @@ export function DashboardClient({
           </Link>
         </header>
 
-        {/* Greeting & Date */}
-        <section className="dash-greeting-block" aria-label="Daily greeting">
-          <h1 className="dash-greeting">
-            {greeting},{" "}
-            <span className="dash-greeting-name">{displayName}</span>{" "}
-            <span className="ob4-heart" aria-hidden="true">
-              ♡
-            </span>
-          </h1>
-          <p className="dash-sub">Here&apos;s your day, beautifully planned.</p>
-          <div className="dash-date-pill">
-            <CalendarDays size={15} strokeWidth={2} aria-hidden="true" />
-            <span>{dateLabel}</span>
+        <div className="home-morning">
+          <section className="dash-greeting-block" aria-label="Daily greeting">
+            <h1 className="dash-greeting">
+              {greeting},{" "}
+              <span className="dash-greeting-name">{displayName}</span>{" "}
+              <span className="ob4-heart" aria-hidden="true">
+                ♡
+              </span>
+            </h1>
+            <p className="dash-sub">Here’s what’s on your plate today.</p>
+            <div className="dash-date-pill">
+              <CalendarDays size={15} strokeWidth={2} aria-hidden="true" />
+              <span>{dateLabel}</span>
+            </div>
+          </section>
+
+          {/* Sunny Desk Illustration Banner */}
+          <div className="dash-hero-banner">
+            <Image
+              src="/assets/all-set-desk-banner.jpg"
+              width={1024}
+              height={576}
+              alt="A student looking out at the sunrise from her study desk."
+              className="dash-hero-img"
+              priority
+            />
           </div>
-        </section>
-
-        {/* Sunny Desk Illustration Banner */}
-        <div className="dash-hero-banner">
-          <Image
-            src="/assets/all-set-desk-banner.jpg"
-            width={1024}
-            height={576}
-            alt="A student looking out at the sunrise from her study desk."
-            className="dash-hero-img"
-            priority
-          />
         </div>
-
         {/* Today's Classes */}
         <section className="dash-card" aria-labelledby="today-classes-title">
           <div className="dash-card-head">
@@ -189,16 +189,18 @@ export function DashboardClient({
               <CalendarDays size={19} strokeWidth={2} aria-hidden="true" />
               <span>Today&apos;s Classes</span>
             </h2>
-            <Link href="/timetable" className="dash-next-pill">
-              <Play size={11} fill="currentColor" aria-hidden="true" />
-              <span>
-                {nextClass
-                  ? `Next: ${nextClass.subject.name} at ${nextClass.startTime}`
-                  : hasTimetable
-                    ? "View timetable"
-                    : "Set up timetable"}
-              </span>
-            </Link>
+            {todayClasses.length > 0 && (
+              <Link href="/timetable" className="dash-next-pill">
+                <Play size={11} fill="currentColor" aria-hidden="true" />
+                <span>
+                  {nextClass
+                    ? `Next: ${nextClass.subject.name} at ${nextClass.startTime}`
+                    : hasTimetable
+                      ? "View timetable"
+                      : "Set up timetable"}
+                </span>
+              </Link>
+            )}
           </div>
 
           <div className="dash-classes-body">
@@ -276,17 +278,16 @@ export function DashboardClient({
         </section>
 
         {/* Journey Mode */}
-        <section
-          className="dash-card"
-          aria-labelledby="journey-mode-title"
-        >
+        <section className="dash-card" aria-labelledby="journey-mode-title">
           <div className="dash-journey-head">
             <div>
               <h2 id="journey-mode-title" className="dash-card-title">
                 <BusFront size={19} strokeWidth={2} aria-hidden="true" />
                 <span>Journey Mode</span>
               </h2>
-              <p className="dash-journey-sub">Use your bus time well today.</p>
+              <p className="dash-journey-sub">
+                A study break for your commute.
+              </p>
             </div>
             <Image
               src="/assets/sunset-bus-banner.webp"
@@ -323,10 +324,7 @@ export function DashboardClient({
         </section>
 
         {/* Pending for You */}
-        <section
-          className="dash-card"
-          aria-labelledby="pending-tasks-title"
-        >
+        <section className="dash-card" aria-labelledby="pending-tasks-title">
           <div className="dash-card-head">
             <h2 id="pending-tasks-title" className="dash-card-title">
               <CheckSquare size={19} strokeWidth={2} aria-hidden="true" />

@@ -1,5 +1,11 @@
 "use client";
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -110,7 +116,14 @@ function SunMascotBadge() {
       <circle cx="27" cy="42" r="2.3" fill="#F4A5B5" opacity="0.7" />
       <circle cx="47" cy="42" r="2.3" fill="#F4A5B5" opacity="0.7" />
       <defs>
-        <radialGradient id="sunMascotGrad" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(33 34) rotate(50) scale(24)">
+        <radialGradient
+          id="sunMascotGrad"
+          cx="0"
+          cy="0"
+          r="1"
+          gradientUnits="userSpaceOnUse"
+          gradientTransform="translate(33 34) rotate(50) scale(24)"
+        >
           <stop stopColor="#FFF2B8" />
           <stop offset="1" stopColor="#F5C36A" />
         </radialGradient>
@@ -156,6 +169,11 @@ export function SunAIClient({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const conversation = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const stream = conversation.current;
+    if (stream && messages.length > 1) stream.scrollTop = stream.scrollHeight;
+  }, [messages]);
 
   const lastAiText =
     [...messages].reverse().find((m) => m.role === "ai")?.text ?? "";
@@ -341,354 +359,376 @@ export function SunAIClient({
   return (
     <main id="main" className="dash-shell ai2-shell">
       <div className="dash-container">
-        {/* Top Atmospheric Header */}
-        <header className="ai2-hero-card">
-          <div className="dash-topbar">
-            <Link
-              href="/dashboard"
-              className="dash-circle-btn"
-              aria-label="Back to Dashboard"
-            >
-              <ArrowLeft size={19} strokeWidth={2} />
-            </Link>
-            <div className="ob4-brand-col">
-              <div className="ob4-brand-top">
-                <Logo />
-                <span className="ob1-wordmark">SunLetter</span>
-              </div>
-            </div>
-            <div className="tt-head-actions">
+        <div className="study-tools">
+          <header className="ai2-hero-card">
+            <div className="dash-topbar">
               <Link
                 href="/dashboard"
                 className="dash-circle-btn"
-                aria-label="Recent tasks"
-                title={savedTask ? `Latest: ${savedTask.title}` : "Tasks"}
+                aria-label="Back to Dashboard"
               >
-                <History size={18} strokeWidth={1.9} />
+                <ArrowLeft size={19} strokeWidth={2} />
               </Link>
-              <Link
-                href="/timetable"
-                className="dash-circle-btn"
-                aria-label="Timetable"
-              >
-                <MoreHorizontal size={18} strokeWidth={1.9} />
-              </Link>
-            </div>
-          </div>
-
-          <div className="ai2-mascot-row">
-            <SunMascotBadge />
-            <div className="ai2-intro-copy">
-              <h1>
-                SUN AI <span className="ob4-heart" aria-hidden="true">♡</span>
-              </h1>
-              <p>Your personal study companion</p>
-              <div className="ai2-greeting-bubble">
-                <strong>Hi {displayName}! ☀️</strong>
-                <span>What would you like to do today?</span>
-              </div>
-            </div>
-          </div>
-        </header>
-
-        {/* 6 Mode Cards */}
-        <div className="ai2-modes-row" role="tablist" aria-label="Study modes">
-          {MODE_CARDS.map(({ id, label, icon: Icon }) => {
-            const active = activeMode === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                className={active ? "ai2-mode-card is-active" : "ai2-mode-card"}
-                onClick={() => {
-                  setActiveMode(id);
-                  if (id === "summarize") {
-                    void sendToSunAI(
-                      `Summarize my notes on ${selectedSubject}.`,
-                      "summary",
-                    );
-                  } else if (id === "revise") {
-                    void sendToSunAI(
-                      `Help me revise today's classes (${todayTopics.join(", ") || selectedSubject}).`,
-                      "explain",
-                    );
-                  } else if (id === "flashcards") {
-                    void sendToSunAI(
-                      `Create 5 quick flashcards for ${selectedSubject}.`,
-                      "explain",
-                    );
-                  } else if (id === "doubt") {
-                    inputRef.current?.focus();
-                  }
-                }}
-              >
-                <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
-                <span>{label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Optional Subject Selector Pills when timetable subjects exist */}
-        {subjects.length > 0 ? (
-          <div className="ai-chips-row" aria-label="Your timetable subjects">
-            {subjects.slice(0, 6).map((subj) => (
-              <button
-                key={subj}
-                type="button"
-                className={
-                  selectedSubject === subj ? "ai-chip is-active" : "ai-chip"
-                }
-                onClick={() => setSelectedSubject(subj)}
-              >
-                {subj}
-              </button>
-            ))}
-          </div>
-        ) : null}
-
-        {/* Chat Stream */}
-        <section className="ai2-chat-stream" aria-label="Chat messages" role="log">
-          {messages.map((msg) =>
-            msg.role === "user" ? (
-              <div key={msg.id} className="ai2-msg-user-wrap">
-                <div className="ai2-msg-user">
-                  {msg.attachment ? (
-                    <div className="ai2-attach-chip">
-                      <span className="ai2-pdf-badge">FILE</span>
-                      <div>
-                        <strong>{msg.attachment.name}</strong>
-                        <small>{msg.attachment.sizeLabel}</small>
-                      </div>
-                    </div>
-                  ) : null}
-                  <p>{msg.text}</p>
+              <div className="ob4-brand-col">
+                <div className="ob4-brand-top">
+                  <Logo />
+                  <span className="ob1-wordmark">SunLetter</span>
                 </div>
-                <span className="ai2-time">{msg.time}</span>
               </div>
-            ) : (
-              <div key={msg.id} className="ai2-msg-ai-wrap">
-                <span className="ai-sun-avatar" aria-hidden="true">
-                  <Sparkles size={16} strokeWidth={2} />
-                </span>
-                <div>
-                  <div className="ai2-msg-ai">{msg.text}</div>
+              <div className="tt-head-actions">
+                <Link
+                  href="/dashboard"
+                  className="dash-circle-btn"
+                  aria-label="Recent tasks"
+                  title={savedTask ? `Latest: ${savedTask.title}` : "Tasks"}
+                >
+                  <History size={18} strokeWidth={1.9} />
+                </Link>
+                <Link
+                  href="/timetable"
+                  className="dash-circle-btn"
+                  aria-label="Timetable"
+                >
+                  <MoreHorizontal size={18} strokeWidth={1.9} />
+                </Link>
+              </div>
+            </div>
+
+            <div className="ai2-mascot-row">
+              <SunMascotBadge />
+              <div className="ai2-intro-copy">
+                <h1>
+                  SUN AI{" "}
+                  <span className="ob4-heart" aria-hidden="true">
+                    ♡
+                  </span>
+                </h1>
+                <p>Your personal study companion</p>
+                <div className="ai2-greeting-bubble">
+                  <strong>Hi {displayName}! ☀️</strong>
+                  <span>What would you like to do today?</span>
+                </div>
+              </div>
+            </div>
+          </header>
+
+          {/* 6 Mode Cards */}
+          <div
+            className="ai2-modes-row"
+            role="tablist"
+            aria-label="Study modes"
+          >
+            {MODE_CARDS.map(({ id, label, icon: Icon }) => {
+              const active = activeMode === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  className={
+                    active ? "ai2-mode-card is-active" : "ai2-mode-card"
+                  }
+                  onClick={() => {
+                    setActiveMode(id);
+                    if (id === "summarize") {
+                      void sendToSunAI(
+                        `Summarize my notes on ${selectedSubject}.`,
+                        "summary",
+                      );
+                    } else if (id === "revise") {
+                      void sendToSunAI(
+                        `Help me revise today's classes (${todayTopics.join(", ") || selectedSubject}).`,
+                        "explain",
+                      );
+                    } else if (id === "flashcards") {
+                      void sendToSunAI(
+                        `Create 5 quick flashcards for ${selectedSubject}.`,
+                        "explain",
+                      );
+                    } else if (id === "doubt") {
+                      inputRef.current?.focus();
+                    }
+                  }}
+                >
+                  <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Optional Subject Selector Pills when timetable subjects exist */}
+          {subjects.length > 0 ? (
+            <div className="ai-chips-row" aria-label="Your timetable subjects">
+              {subjects.slice(0, 6).map((subj) => (
+                <button
+                  key={subj}
+                  type="button"
+                  className={
+                    selectedSubject === subj ? "ai-chip is-active" : "ai-chip"
+                  }
+                  onClick={() => setSelectedSubject(subj)}
+                >
+                  {subj}
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          {/* Audio Study Player Card */}
+          <section
+            className="dash-card ai2-player-card"
+            aria-label="Audio study player"
+          >
+            <div className="ai2-player-top">
+              <Image
+                src="/assets/all-set-desk-banner.jpg"
+                width={160}
+                height={100}
+                alt=""
+                className="ai2-player-thumb"
+                aria-hidden="true"
+              />
+              <div className="ai2-player-meta">
+                <div className="ai2-player-head">
+                  <div>
+                    <h2>{selectedSubject}</h2>
+                    <p>
+                      {attachment ? attachment.name : "Listen while commuting"}
+                    </p>
+                  </div>
+                  <span className="ai-status-badge">
+                    <BookOpen size={12} aria-hidden="true" />
+                    <span>{attachment ? "From your file" : "Audio mode"}</span>
+                  </span>
+                </div>
+
+                {/* Waveform */}
+                <div className="ai2-waveform" aria-hidden="true">
+                  {WAVE_BARS.map((h, i) => {
+                    const active =
+                      (i / WAVE_BARS.length) * 100 <= speechProgress;
+                    return (
+                      <span
+                        key={i}
+                        className={
+                          active ? "ai2-wave-bar is-active" : "ai2-wave-bar"
+                        }
+                        style={{ height: `${h}px` }}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="ai-progress-track" aria-hidden="true">
+              <div
+                className="ai-progress-fill"
+                style={{ width: `${speechProgress}%` }}
+              />
+            </div>
+
+            <div className="ai2-player-controls">
+              <button
+                type="button"
+                className="ai2-ctrl-pill"
+                onClick={cycleSpeed}
+                aria-label="Playback speed"
+              >
+                {speed}×
+              </button>
+              <button
+                type="button"
+                className="ai2-ctrl-icon"
+                onClick={() => setSpeechProgress((p) => Math.max(0, p - 15))}
+                aria-label="Rewind 10 seconds"
+              >
+                <RotateCcw size={18} />
+              </button>
+              <button
+                type="button"
+                className="ai2-play-main"
+                onClick={toggleReadAloud}
+                aria-label={speaking ? "Pause audio" : "Play audio"}
+              >
+                {speaking ? (
+                  <Pause size={20} fill="currentColor" />
+                ) : (
+                  <Play size={20} fill="currentColor" />
+                )}
+              </button>
+              <button
+                type="button"
+                className="ai2-ctrl-icon"
+                onClick={() => setSpeechProgress((p) => Math.min(100, p + 15))}
+                aria-label="Forward 10 seconds"
+              >
+                <RotateCw size={18} />
+              </button>
+              <button
+                type="button"
+                className="ai2-ctrl-pill"
+                onClick={() => setShowTranscript((v) => !v)}
+              >
+                <FileText size={14} aria-hidden="true" />
+                <span>Transcript</span>
+              </button>
+            </div>
+
+            {showTranscript ? (
+              <div className="ai2-transcript">{lastAiText}</div>
+            ) : null}
+          </section>
+        </div>
+        <div className="study-conversation">
+          <section
+            ref={conversation}
+            className="ai2-chat-stream"
+            aria-label="Chat messages"
+            role="log"
+          >
+            {messages.map((msg) =>
+              msg.role === "user" ? (
+                <div key={msg.id} className="ai2-msg-user-wrap">
+                  <div className="ai2-msg-user">
+                    {msg.attachment ? (
+                      <div className="ai2-attach-chip">
+                        <span className="ai2-pdf-badge">FILE</span>
+                        <div>
+                          <strong>{msg.attachment.name}</strong>
+                          <small>{msg.attachment.sizeLabel}</small>
+                        </div>
+                      </div>
+                    ) : null}
+                    <p>{msg.text}</p>
+                  </div>
                   <span className="ai2-time">{msg.time}</span>
                 </div>
-              </div>
-            ),
-          )}
-        </section>
-
-        {/* Audio Study Player Card */}
-        <section className="dash-card ai2-player-card" aria-label="Audio study player">
-          <div className="ai2-player-top">
-            <Image
-              src="/assets/all-set-desk-banner.jpg"
-              width={160}
-              height={100}
-              alt=""
-              className="ai2-player-thumb"
-              aria-hidden="true"
-            />
-            <div className="ai2-player-meta">
-              <div className="ai2-player-head">
-                <div>
-                  <h2>{selectedSubject}</h2>
-                  <p>
-                    {attachment
-                      ? attachment.name
-                      : "Listen while commuting"}
-                  </p>
-                </div>
-                <span className="ai-status-badge">
-                  <BookOpen size={12} aria-hidden="true" />
-                  <span>{attachment ? "From your file" : "Audio mode"}</span>
-                </span>
-              </div>
-
-              {/* Waveform */}
-              <div className="ai2-waveform" aria-hidden="true">
-                {WAVE_BARS.map((h, i) => {
-                  const active = (i / WAVE_BARS.length) * 100 <= speechProgress;
-                  return (
-                    <span
-                      key={i}
-                      className={active ? "ai2-wave-bar is-active" : "ai2-wave-bar"}
-                      style={{ height: `${h}px` }}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          <div className="ai-progress-track" aria-hidden="true">
-            <div
-              className="ai-progress-fill"
-              style={{ width: `${speechProgress}%` }}
-            />
-          </div>
-
-          <div className="ai2-player-controls">
-            <button
-              type="button"
-              className="ai2-ctrl-pill"
-              onClick={cycleSpeed}
-              aria-label="Playback speed"
-            >
-              {speed}×
-            </button>
-            <button
-              type="button"
-              className="ai2-ctrl-icon"
-              onClick={() => setSpeechProgress((p) => Math.max(0, p - 15))}
-              aria-label="Rewind 10 seconds"
-            >
-              <RotateCcw size={18} />
-            </button>
-            <button
-              type="button"
-              className="ai2-play-main"
-              onClick={toggleReadAloud}
-              aria-label={speaking ? "Pause audio" : "Play audio"}
-            >
-              {speaking ? (
-                <Pause size={20} fill="currentColor" />
               ) : (
-                <Play size={20} fill="currentColor" />
-              )}
+                <div key={msg.id} className="ai2-msg-ai-wrap">
+                  <span className="ai-sun-avatar" aria-hidden="true">
+                    <Sparkles size={16} strokeWidth={2} />
+                  </span>
+                  <div>
+                    <div className="ai2-msg-ai">{msg.text}</div>
+                    <span className="ai2-time">{msg.time}</span>
+                  </div>
+                </div>
+              ),
+            )}
+          </section>
+
+          {/* 4 Quick Study Chips */}
+          <div className="ai2-quick-row">
+            <button
+              type="button"
+              className="ai-chip is-active"
+              onClick={() =>
+                void sendToSunAI(
+                  `Give a key summary of ${selectedSubject}.`,
+                  "summary",
+                )
+              }
+            >
+              <FileText size={14} />
+              <span>Key Summary</span>
             </button>
             <button
               type="button"
-              className="ai2-ctrl-icon"
-              onClick={() => setSpeechProgress((p) => Math.min(100, p + 15))}
-              aria-label="Forward 10 seconds"
+              className="ai-chip"
+              onClick={() =>
+                void sendToSunAI(
+                  `List the most important exam points for ${selectedSubject}.`,
+                  "summary",
+                )
+              }
             >
-              <RotateCw size={18} />
+              <ListChecks size={14} />
+              <span>Important Points</span>
             </button>
             <button
               type="button"
-              className="ai2-ctrl-pill"
-              onClick={() => setShowTranscript((v) => !v)}
+              className="ai-chip"
+              onClick={() =>
+                void sendToSunAI(
+                  `Explain ${selectedSubject} with simple real-world examples.`,
+                  "explain",
+                )
+              }
             >
-              <FileText size={14} aria-hidden="true" />
-              <span>Transcript</span>
+              <Lightbulb size={14} />
+              <span>Examples</span>
+            </button>
+            <button
+              type="button"
+              className="ai-chip"
+              onClick={handleSaveQuickNote}
+            >
+              <PencilLine size={14} />
+              <span>Quick Notes</span>
             </button>
           </div>
 
-          {showTranscript ? (
-            <div className="ai2-transcript">{lastAiText}</div>
+          {attachment ? (
+            <div className="ai2-pending-attach">
+              <span>Attached: {attachment.name}</span>
+              <button
+                type="button"
+                onClick={() => setAttachment(null)}
+                aria-label="Remove attachment"
+              >
+                <X size={14} />
+              </button>
+            </div>
           ) : null}
-        </section>
 
-        {/* 4 Quick Study Chips */}
-        <div className="ai2-quick-row">
-          <button
-            type="button"
-            className="ai-chip is-active"
-            onClick={() =>
-              void sendToSunAI(
-                `Give a key summary of ${selectedSubject}.`,
-                "summary",
-              )
-            }
-          >
-            <FileText size={14} />
-            <span>Key Summary</span>
-          </button>
-          <button
-            type="button"
-            className="ai-chip"
-            onClick={() =>
-              void sendToSunAI(
-                `List the most important exam points for ${selectedSubject}.`,
-                "summary",
-              )
-            }
-          >
-            <ListChecks size={14} />
-            <span>Important Points</span>
-          </button>
-          <button
-            type="button"
-            className="ai-chip"
-            onClick={() =>
-              void sendToSunAI(
-                `Explain ${selectedSubject} with simple real-world examples.`,
-                "explain",
-              )
-            }
-          >
-            <Lightbulb size={14} />
-            <span>Examples</span>
-          </button>
-          <button
-            type="button"
-            className="ai-chip"
-            onClick={handleSaveQuickNote}
-          >
-            <PencilLine size={14} />
-            <span>Quick Notes</span>
-          </button>
-        </div>
+          {notice ? (
+            <p className="ob1-hint" role="status">
+              <span>{notice}</span>
+            </p>
+          ) : null}
 
-        {attachment ? (
-          <div className="ai2-pending-attach">
-            <span>Attached: {attachment.name}</span>
+          {/* Bottom Composer */}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".txt,.md,.csv,.pdf,text/plain,text/markdown,application/pdf"
+            onChange={handleFileSelect}
+            hidden
+          />
+          <form
+            className="ai-composer ai2-composer"
+            onSubmit={handleFormSubmit}
+          >
             <button
               type="button"
-              onClick={() => setAttachment(null)}
-              aria-label="Remove attachment"
+              className="ai2-attach-btn"
+              onClick={() => fileInputRef.current?.click()}
+              aria-label="Attach study file"
             >
-              <X size={14} />
+              <Paperclip size={18} strokeWidth={1.9} />
             </button>
-          </div>
-        ) : null}
-
-        {notice ? (
-          <p className="ob1-hint" role="status">
-            <span>{notice}</span>
-          </p>
-        ) : null}
-
-        {/* Bottom Composer */}
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".txt,.md,.csv,.pdf,text/plain,text/markdown,application/pdf"
-          onChange={handleFileSelect}
-          hidden
-        />
-        <form className="ai-composer ai2-composer" onSubmit={handleFormSubmit}>
-          <button
-            type="button"
-            className="ai2-attach-btn"
-            onClick={() => fileInputRef.current?.click()}
-            aria-label="Attach study file"
-          >
-            <Paperclip size={18} strokeWidth={1.9} />
-          </button>
-          <input
-            ref={inputRef}
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask a doubt or type a message…"
-            maxLength={1500}
-            aria-label="Ask a doubt or type a message"
-          />
-          <button
-            type="submit"
-            className="ai-send-btn"
-            disabled={busy || (!input.trim() && !attachment)}
-            aria-label="Send message"
-          >
-            <Send size={16} />
-          </button>
-        </form>
+            <input
+              ref={inputRef}
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Ask a doubt or type a message…"
+              maxLength={1500}
+              aria-label="Ask a doubt or type a message"
+            />
+            <button
+              type="submit"
+              className="ai-send-btn"
+              disabled={busy || (!input.trim() && !attachment)}
+              aria-label="Send message"
+            >
+              <Send size={16} />
+            </button>
+          </form>
+        </div>
       </div>
     </main>
   );
