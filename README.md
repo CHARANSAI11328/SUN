@@ -102,3 +102,15 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `npm run start` | Serve the production build |
 | `npm run lint` | Run ESLint |
 | `npm run typecheck` | Run TypeScript type checking |
+
+## Recent Updates
+
+- **Dynamic Local Greeting & Timezone Sync**: The dashboard greeting (`Good morning` / `Good afternoon` / `Good evening`) and date pill automatically adapt to the user's browser local time and sync `student_profiles.timezone`.
+- **Instant Route Navigation**: Added `loading.tsx` streaming boundaries for `/dashboard`, `/tasks`, `/sun-ai`, and `/profile`.
+- **Personalized Push Notifications**:
+  - Sends a personalized welcome notification on first subscription (`/api/notifications/subscribe`).
+  - Added `/api/notifications/dispatch` (authenticated via `Bearer <CRON_SECRET>`) to send individualized schedule and task reminders.
+- **SUN AI Multi-Provider Chain**:
+  - Supports **Groq** (`GROQ_API_KEY`, default `llama-3.3-70b-versatile`) → **OpenRouter** (`OPENROUTER_API_KEY`, default `meta-llama/llama-3.3-70b-instruct:free`) → **Gemini** (`GEMINI_API_KEY`, `gemini-2.5-flash-lite` / `gemini-2.5-flash` / `gemini-2.0-flash`).
+  - Automatically includes the student's today's classes and open focus tasks in context.
+  - Added quick-action study chips and a one-tap Copy button on AI responses.

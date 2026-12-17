@@ -148,12 +148,15 @@ export async function POST(request: Request) {
     );
   }
 
+  const groqKey = process.env.GROQ_API_KEY?.trim();
+  const openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
   const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) {
+
+  if (!groqKey && !openRouterKey && !apiKey) {
     return timetableApiOk({
       configured: false,
       reply:
-        "SUN AI live responses require a GEMINI_API_KEY in your server environment. Your subject context, uploaded notes, voice playback, and saved assignments are connected and ready.",
+        "SUN AI live responses require GROQ_API_KEY, OPENROUTER_API_KEY, or GEMINI_API_KEY in your server environment.",
     });
   }
 
@@ -218,6 +221,89 @@ export async function POST(request: Request) {
     message ||
     `Please give a clear quick summary of my ${subject || "study"} material.`;
   const contents = buildGeminiContents(body.history, currentUserPrompt);
+
+  const openAiMessages = [
+    { role: "system" as const, content: systemPrompt },
+    ...contents.map((c) => ({
+      role: c.role === "model" ? ("assistant" as const) : ("user" as const),
+      content: c.parts.map((p) => p.text).join("\n"),
+    })),
+  ];
+
+  // 1. Try Groq (ultra-fast + accurate) if configured
+  if (groqKey) {
+    const groqModel = process.env.GROQ_MODEL?.trim() || "llama-3.3-70b-versatile";
+    try {
+      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${groqKey}`,
+        },
+        signal: AbortSignal.timeout(9_000),
+        body: JSON.stringify({
+          model: groqModel,
+          messages: openAiMessages,
+          temperature: 0.4,
+          max_tokens: 1024,
+        }),
+      });
+      if (res.ok) {
+        const json = (await res.json()) as {
+          choices?: Array<{ message?: { content?: string } }>;
+        };
+        const reply = json.choices?.[0]?.message?.content?.trim();
+        if (reply) {
+          return timetableApiOk({ configured: true, model: groqModel, reply });
+        }
+      }
+    } catch {
+      // Fall through to next provider
+    }
+  }
+
+  // 2. Try OpenRouter (free fast models) if configured
+  if (openRouterKey) {
+    const orModel =
+      process.env.OPENROUTER_MODEL?.trim() ||
+      "meta-llama/llama-3.3-70b-instruct:free";
+    try {
+      const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${openRouterKey}`,
+        },
+        signal: AbortSignal.timeout(10_000),
+        body: JSON.stringify({
+          model: orModel,
+          messages: openAiMessages,
+          temperature: 0.4,
+          max_tokens: 1024,
+        }),
+      });
+      if (res.ok) {
+        const json = (await res.json()) as {
+          choices?: Array<{ message?: { content?: string } }>;
+        };
+        const reply = json.choices?.[0]?.message?.content?.trim();
+        if (reply) {
+          return timetableApiOk({ configured: true, model: orModel, reply });
+        }
+      }
+    } catch {
+      // Fall through to Gemini
+    }
+  }
+
+  if (!apiKey) {
+    return timetableApiError(
+      502,
+      "unavailable",
+      "SUN AI could not reach the language model right now. Please try again.",
+    );
+  }
+
   const models = getModelCandidates();
 
   let lastStatus = 502;
