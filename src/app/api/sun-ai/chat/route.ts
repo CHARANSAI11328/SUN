@@ -230,7 +230,7 @@ export async function POST(request: Request) {
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          signal: AbortSignal.timeout(25_000),
+          signal: AbortSignal.timeout(9_000),
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemPrompt }] },
             contents,

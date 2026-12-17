@@ -394,10 +394,16 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  min-height: 320px;
-  max-height: 62vh;
+  min-height: 280px;
+  max-height: 55vh;
   overflow-y: auto;
   padding-right: 4px;
+}
+
+@media (max-width: 900px) {
+  .ai2-shell {
+    padding-bottom: 100px;
+  }
 }
 
 .ai2-msg-user-wrap {
