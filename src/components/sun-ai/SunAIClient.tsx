@@ -247,6 +247,7 @@ export function SunAIClient({
   );
   const [justSavedTask, setJustSavedTask] = useState(false);
   const [savingTask, setSavingTask] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [notice, setNotice] = useState(() =>
     initialMode === "summary"
       ? "Attach a PDF/TXT file or paste notes below to summarize."
@@ -1160,7 +1161,36 @@ export function SunAIClient({
                   </span>
                   <div>
                     <div className="ai2-msg-ai">{msg.text}</div>
-                    <span className="ai2-time">{msg.time}</span>
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "10px",
+                        marginTop: "4px",
+                      }}
+                    >
+                      <span className="ai2-time">{msg.time}</span>
+                      {msg.id !== "welcome" ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void navigator.clipboard?.writeText(msg.text);
+                            setCopiedId(msg.id);
+                            setTimeout(() => setCopiedId((prev) => (prev === msg.id ? null : prev)), 1500);
+                          }}
+                          style={{
+                            border: "none",
+                            background: "transparent",
+                            color: "var(--muted)",
+                            fontSize: "12px",
+                            cursor: "pointer",
+                            padding: 0,
+                          }}
+                        >
+                          {copiedId === msg.id ? "Copied ✓" : "Copy"}
+                        </button>
+                      ) : null}
+                    </div>
                   </div>
                 </div>
               ),
@@ -1291,6 +1321,57 @@ export function SunAIClient({
             onChange={handleFileSelect}
             hidden
           />
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: "8px",
+              marginBottom: "10px",
+            }}
+            aria-label="Quick study prompts"
+          >
+            {[
+              {
+                label: "What's on my schedule?",
+                prompt: "What classes and focus tasks do I have today?",
+                mode: "doubt" as ApiStudyMode,
+              },
+              {
+                label: "Quiz me on today's classes",
+                prompt: "Quiz me with 3 quick questions based on my classes today.",
+                mode: "flashcards" as ApiStudyMode,
+              },
+              {
+                label: "5-min quick revision",
+                prompt: "Give me a 5-minute quick revision of my current subject.",
+                mode: "revise" as ApiStudyMode,
+              },
+              {
+                label: "Summarize my notes",
+                prompt: "Summarize my uploaded study notes into key takeaways.",
+                mode: "summary" as ApiStudyMode,
+              },
+            ].map((chip) => (
+              <button
+                key={chip.label}
+                type="button"
+                disabled={busy}
+                onClick={() => void sendToSunAI(chip.prompt, chip.mode)}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: "999px",
+                  border: "1px solid rgba(180, 140, 90, 0.28)",
+                  background: "rgba(255, 250, 240, 0.9)",
+                  color: "#4a3b2c",
+                  fontSize: "0.82rem",
+                  fontWeight: 500,
+                  cursor: busy ? "not-allowed" : "pointer",
+                }}
+              >
+                {chip.label}
+              </button>
+            ))}
+          </div>
           <form
             className="ai-composer ai2-composer"
             onSubmit={handleFormSubmit}

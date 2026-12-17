@@ -3,6 +3,7 @@ import {
   timetableApiError,
   timetableApiOk,
 } from "../../../../lib/timetable/apiAuth";
+import { getMorningTimetableSummary } from "../../../../lib/timetable/dashboardQueries";
 
 type StudyMode =
   | "learn"
@@ -104,11 +105,11 @@ function buildGeminiContents(
 }
 
 function getModelCandidates(): string[] {
-  const primary = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
+  const primary = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash-lite";
   const candidates = [
     primary,
-    "gemini-3.5-flash-lite",
-    "gemini-3.8-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-2.5-flash",
     "gemini-flash-latest",
   ];
   return Array.from(new Set(candidates.filter(Boolean)));
@@ -155,11 +156,58 @@ export async function POST(request: Request) {
     });
   }
 
+  let scheduleContext = "";
+  try {
+    const [studentRes, tasksRes] = await Promise.all([
+      auth.client
+        .from("student_profiles")
+        .select("timezone")
+        .eq("user_id", auth.user.id)
+        .maybeSingle(),
+      auth.client
+        .from("focus_tasks")
+        .select("title, completed")
+        .eq("user_id", auth.user.id)
+        .eq("completed", false)
+        .order("created_at", { ascending: false })
+        .limit(8),
+    ]);
+
+    const tz = studentRes.data?.timezone || "UTC";
+    const morning = await getMorningTimetableSummary(
+      auth.client,
+      auth.user.id,
+      tz,
+    );
+
+    const classesText = morning.classes.length
+      ? morning.classes
+          .map(
+            (c) =>
+              `- ${c.subject.name} (${c.startTime.slice(0, 5)}–${c.endTime.slice(0, 5)}${c.room ? `, ${c.room}` : ""})`,
+          )
+          .join("\n")
+      : "No classes scheduled today.";
+
+    const openTasks = tasksRes.data ?? [];
+    const tasksText = openTasks.length
+      ? openTasks.map((t) => `- ${t.title}`).join("\n")
+      : "No open tasks.";
+
+    scheduleContext = [
+      `Student's classes today:\n${classesText}`,
+      `Student's open focus tasks:\n${tasksText}`,
+    ].join("\n\n");
+  } catch {
+    // Non-fatal: proceed without schedule/task context if query fails.
+  }
+
   const systemPrompt = [
     "You are SUN AI, a warm, clear, student-friendly academic study companion inside SunLetter.",
     "Keep explanations concise, structured, and easy to follow or listen to during a bus commute.",
     subject ? `Current subject focus: ${subject}.` : "",
     modeGuidance(mode),
+    scheduleContext,
     materialText ? `Student study material:\n${materialText}` : "",
   ]
     .filter(Boolean)
@@ -186,6 +234,9 @@ export async function POST(request: Request) {
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemPrompt }] },
             contents,
+            generationConfig: {
+              temperature: 0.4,
+            },
           }),
         },
       );

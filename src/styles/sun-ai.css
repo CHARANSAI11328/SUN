@@ -393,8 +393,11 @@
 .ai2-chat-stream {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  min-height: 160px;
+  gap: 14px;
+  min-height: 320px;
+  max-height: 62vh;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 
 .ai2-msg-user-wrap {

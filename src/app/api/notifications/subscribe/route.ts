@@ -1,3 +1,4 @@
+import * as webpush from "web-push";
 import {
   requireTimetableApiUser,
   timetableApiError,
@@ -33,6 +34,14 @@ export async function POST(request: Request) {
   }
 
   const { client, user } = auth;
+  const { data: existingSubs } = await client
+    .from("push_subscriptions")
+    .select("id")
+    .eq("user_id", user.id)
+    .limit(1);
+
+  const isFirstSubscription = !existingSubs || existingSubs.length === 0;
+
   const { error } = await client.from("push_subscriptions").upsert(
     {
       user_id: user.id,
@@ -51,7 +60,53 @@ export async function POST(request: Request) {
     );
   }
 
-  return timetableApiOk({ subscribed: true }, 201);
+  if (isFirstSubscription) {
+    const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+    const privateKey = process.env.VAPID_PRIVATE_KEY;
+    if (publicKey && privateKey) {
+      try {
+        const [{ data: student }, { data: profile }] = await Promise.all([
+          client
+            .from("student_profiles")
+            .select("preferred_name")
+            .eq("user_id", user.id)
+            .maybeSingle(),
+          client
+            .from("profiles")
+            .select("full_name")
+            .eq("id", user.id)
+            .maybeSingle(),
+        ]);
+
+        const name =
+          student?.preferred_name?.trim() ||
+          profile?.full_name?.trim().split(/\s+/)[0] ||
+          "there";
+
+        webpush.setVapidDetails(
+          "mailto:support@sunletter.app",
+          publicKey,
+          privateKey,
+        );
+
+        await webpush.sendNotification(
+          {
+            endpoint,
+            keys: { p256dh, auth: pAuth },
+          },
+          JSON.stringify({
+            title: `Welcome to SunLetter, ${name}! ☀️`,
+            body: "Your personalized class & study reminders are now active.",
+            url: "/dashboard",
+          }),
+        );
+      } catch {
+        // Non-fatal: subscription is saved even if welcome push fails
+      }
+    }
+  }
+
+  return timetableApiOk({ subscribed: true, welcomed: isFirstSubscription }, 201);
 }
 
 export async function DELETE(request: Request) {

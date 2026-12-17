@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -29,6 +29,7 @@ import {
   toggleFocusTaskAction,
   type FocusTaskRow,
 } from "../../lib/dashboard/actions";
+import { syncTimezoneAction } from "../../lib/profile/actions";
 import type { TimetableEntry } from "../../lib/timetable/types";
 
 export interface DashboardDataProps {
@@ -56,8 +57,40 @@ export function DashboardClient({
   const [newTask, setNewTask] = useState("");
   const [taskBusy, setTaskBusy] = useState(false);
   const [taskError, setTaskError] = useState("");
+  const [localGreeting, setLocalGreeting] = useState(greeting);
+  const [localDateLabel, setLocalDateLabel] = useState(dateLabel);
 
   const taskInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const updateLocalHeader = () => {
+      const now = new Date();
+      const hour = now.getHours();
+      const nextGreeting =
+        hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+      const nextDateLabel = new Intl.DateTimeFormat("en-GB", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+      }).format(now);
+      setLocalGreeting(nextGreeting);
+      setLocalDateLabel(nextDateLabel);
+    };
+
+    updateLocalHeader();
+    const timer = setInterval(updateLocalHeader, 60_000);
+
+    try {
+      const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (browserTz) {
+        void syncTimezoneAction(browserTz);
+      }
+    } catch {
+      // Ignore if Intl is unavailable
+    }
+
+    return () => clearInterval(timer);
+  }, []);
 
   async function handleAddTask(event: FormEvent) {
     event.preventDefault();
@@ -164,7 +197,7 @@ export function DashboardClient({
         <div className="home-morning">
           <section className="dash-greeting-block" aria-label="Daily greeting">
             <h1 className="dash-greeting">
-              {greeting},{" "}
+              {localGreeting},{" "}
               <span className="dash-greeting-name">{displayName}</span>{" "}
               <span className="ob4-heart" aria-hidden="true">
                 ♡
@@ -173,7 +206,7 @@ export function DashboardClient({
             <p className="dash-sub">Here’s what’s on your plate today.</p>
             <div className="dash-date-pill">
               <CalendarDays size={15} strokeWidth={2} aria-hidden="true" />
-              <span>{dateLabel}</span>
+              <span>{localDateLabel}</span>
             </div>
           </section>
 

@@ -58,3 +58,24 @@ export async function saveProfileDetailsAction(
   revalidatePath("/timetable");
   return { ok: true };
 }
+
+export async function syncTimezoneAction(
+  timezone: string,
+): Promise<{ ok: boolean }> {
+  const tz = String(timezone ?? "").trim().slice(0, 80);
+  if (!tz) return { ok: false };
+
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz });
+  } catch {
+    return { ok: false };
+  }
+
+  const { client, user } = await requireUser();
+  const { error } = await client
+    .from("student_profiles")
+    .upsert({ user_id: user.id, timezone: tz }, { onConflict: "user_id" });
+
+  if (error) return { ok: false };
+  return { ok: true };
+}
