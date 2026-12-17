@@ -110,6 +110,7 @@ function getModelCandidates(): string[] {
     primary,
     "gemini-2.5-flash-lite",
     "gemini-2.5-flash",
+    "gemini-2.0-flash",
     "gemini-flash-latest",
   ];
   return Array.from(new Set(candidates.filter(Boolean)));
@@ -261,7 +262,7 @@ export async function POST(request: Request) {
         return timetableApiError(
           502,
           "unavailable",
-          "SUN AI could not reach the language model right now. Please try again.",
+          `SUN AI could not reach the language model right now (HTTP ${lastStatus}). Please try again.`,
         );
       }
 
